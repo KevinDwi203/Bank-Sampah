@@ -114,6 +114,7 @@ Route::middleware('auth')->group(function () {
             ->parameters(['tabungan' => 'nasabah']);
 
         Route::get('laporan/pdf/rekap', [LaporanController::class, 'pdfRekap'])->name('laporan.pdf.rekap');
+        Route::get('laporan/{laporan}/pdf', [LaporanController::class, 'pdfSingle'])->name('laporan.pdf.single');
         Route::resource('laporan', LaporanController::class);
 
         Route::get('setting', [SettingController::class, 'index'])->name('setting.index');

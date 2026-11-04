@@ -307,6 +307,17 @@ class LaporanController extends Controller
         return $pdf->download("rekap-laporan-sampah-{$tahun}-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . ".pdf");
     }
 
+    public function pdfSingle(Laporan $laporan)
+    {
+        $laporan->load(['items.jenisSampah', 'user']);
+
+        $pdf = Pdf::loadView('laporan.pdf.single', compact('laporan'))
+            ->setPaper('A4', 'portrait');
+
+        $safeKode = str_replace(['/', '\\'], '-', $laporan->kode);
+        return $pdf->download("{$safeKode}.pdf");
+    }
+
     protected function generateNextKode(): string
     {
         $prefix = 'LAP.' . now()->format('Ym') . '.';

@@ -77,7 +77,7 @@
                         <th>Total Berat</th>
                         <th>Total Nilai</th>
                         <th>Petugas</th>
-                        <th style="width: 110px;">Aksi</th>
+                        <th style="width: 140px; text-align: center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -101,13 +101,14 @@
                             <td><strong style="color: #15803d;">{{ number_format($lap->total_berat_kg, 2, ',', '.') }} kg</strong></td>
                             <td><strong style="color: var(--primary);">{{ formatRupiah($lap->total_nilai) }}</strong></td>
                             <td>{{ $lap->user->nama ?? '-' }}</td>
-                            <td>
-                                <a href="{{ route('laporan.show', $lap) }}" class="btn-icon" title="Detail">👁️</a>
-                                <a href="{{ route('laporan.edit', $lap) }}" class="btn-icon" title="Edit" style="margin-left: 6px;">✏️</a>
+                            <td style="text-align: center;">
+                                <a href="{{ route('laporan.show', $lap) }}" class="btn-icon" title="Lihat Detail">👁️</a>
+                                <a href="{{ route('laporan.edit', $lap) }}" class="btn-icon" title="Edit Laporan" style="margin-left: 6px;">✏️</a>
+                                <a href="{{ route('laporan.pdf.single', $lap) }}" class="btn-icon" title="Unduh PDF" style="margin-left: 6px; color: #1e3a8a;">📄</a>
                                 <form action="{{ route('laporan.destroy', $lap) }}" method="POST" style="display: inline;" onsubmit="return confirm('Hapus laporan {{ $lap->kode }}?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn-icon" title="Hapus" style="margin-left: 6px; background: none; border: none; cursor: pointer;">🗑️</button>
+                                    <button type="submit" class="btn-icon" title="Hapus Laporan" style="margin-left: 6px; background: none; border: none; cursor: pointer;">🗑️</button>
                                 </form>
                             </td>
                         </tr>

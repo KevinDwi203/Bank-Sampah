@@ -16,11 +16,15 @@ class TransaksiController extends Controller
         $query = Transaksi::with(['nasabah', 'jenisSampah']);
 
         if ($request->filled('q')) {
-            $search = $request->q;
+            $search = trim($request->q);
 
             $query->where(function ($q) use ($search) {
                 $q->where('kode', 'like', "%{$search}%")
-                    ->orWhereHas('nasabah', fn($q) => $q->where('nama', 'like', "%{$search}%"));
+                    ->orWhereHas('nasabah', function ($qn) use ($search) {
+                        $qn->where('nama', 'like', "%{$search}%")
+                            ->orWhere('kode', 'like', "%{$search}%")
+                            ->orWhere('nomor_kartu', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -42,10 +46,15 @@ class TransaksiController extends Controller
 
         $transaksi = $query->orderByDesc('tanggal')->orderByDesc('id')->paginate(50)->withQueryString();
 
+        // Pengelompokan transaksi berdasarkan tanggal penyetoran (descending)
+        $groupedTransaksi = $transaksi->getCollection()->groupBy(function ($item) {
+            return $item->tanggal ? $item->tanggal->format('Y-m-d') : 'Tanpa Tanggal';
+        });
+
         $jenisSampah = JenisSampah::aktif()->orderBy('nama')->get();
         $stats = $this->getStatsHariIni();
 
-        return view('transaksi.index', compact('transaksi', 'jenisSampah', 'stats'));
+        return view('transaksi.index', compact('transaksi', 'groupedTransaksi', 'jenisSampah', 'stats'));
     }
 
     protected function getStatsHariIni(): array

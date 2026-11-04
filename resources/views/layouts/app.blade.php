@@ -14,6 +14,13 @@
     @vite('resources/js/app.js')
 </head>
 <body>
+    <script>
+        (function() {
+            if (window.innerWidth > 992 && localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('sidebar-collapsed-preload');
+            }
+        })();
+    </script>
     <div class="app-layout" id="appLayout">
         @include('layouts.sidebar')
         

@@ -44,27 +44,49 @@ function initSidebar() {
   const sidebar = document.getElementById('sidebar');
   const mainContent = document.getElementById('mainContent');
   const toggleBtn = document.getElementById('sidebarToggle');
+  const desktopToggleBtn = document.getElementById('sidebarDesktopToggle');
   const overlay = document.getElementById('sidebarOverlay');
 
-  if (!sidebar || !toggleBtn) return;
+  if (!sidebar) return;
 
   const isMobile = () => window.innerWidth <= 992;
 
-  if (!isMobile() && localStorage.getItem('sidebarCollapsed') === 'true') {
+  // Restore state from localStorage
+  const savedCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+  if (!isMobile() && savedCollapsed) {
     sidebar.classList.add('collapsed');
     if (mainContent) mainContent.classList.add('expanded');
+  } else if (!isMobile()) {
+    sidebar.classList.remove('collapsed');
+    if (mainContent) mainContent.classList.remove('expanded');
+  }
+  // Clear preload class after initial layout sync
+  document.documentElement.classList.remove('sidebar-collapsed-preload');
+
+  const toggleDesktop = () => {
+    sidebar.classList.toggle('collapsed');
+    if (mainContent) mainContent.classList.toggle('expanded');
+    localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+  };
+
+  const toggleMobile = () => {
+    sidebar.classList.toggle('open');
+    if (overlay) overlay.classList.toggle('show');
+  };
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      if (isMobile()) toggleMobile();
+      else toggleDesktop();
+    });
   }
 
-  toggleBtn.addEventListener('click', () => {
-    if (isMobile()) {
-      sidebar.classList.toggle('open');
-      if (overlay) overlay.classList.toggle('show');
-    } else {
-      sidebar.classList.toggle('collapsed');
-      if (mainContent) mainContent.classList.toggle('expanded');
-      localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
-    }
-  });
+  if (desktopToggleBtn) {
+    desktopToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleDesktop();
+    });
+  }
 
   if (overlay) {
     overlay.addEventListener('click', () => {
@@ -84,8 +106,127 @@ function initSidebar() {
   });
 }
 
+// ===================================
+// VERTICAL SLIDE PAGINATION (AJAX Smooth Slide)
+// ===================================
+function initVerticalPagination() {
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.v-page-btn');
+    if (!btn || btn.classList.contains('disabled')) return;
+
+    const url = btn.getAttribute('href');
+    if (!url || url === '#' || url.startsWith('javascript:')) return;
+
+    e.preventDefault();
+    const direction = btn.getAttribute('data-direction') || 'next';
+
+    // Cari kartu/container tabel utama
+    const contentCard = btn.closest('.card') || document.querySelector('.table-wrapper') || document.querySelector('.page-content');
+    if (!contentCard) {
+      window.location.href = url;
+      return;
+    }
+
+    const slideClassOut = direction === 'next' ? 'ajax-slide-out-up' : 'ajax-slide-out-down';
+    const slideClassIn = direction === 'next' ? 'ajax-slide-in-start-up' : 'ajax-slide-in-start-down';
+
+    contentCard.classList.add('ajax-slide-container', slideClassOut);
+
+    fetch(url, {
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+      .then(res => res.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        const newDocTitle = doc.querySelector('title');
+        if (newDocTitle) document.title = newDocTitle.textContent;
+
+        let newContent = null;
+        if (contentCard.id) {
+          newContent = doc.getElementById(contentCard.id);
+        }
+        if (!newContent) {
+          newContent = doc.querySelector('.card') || doc.querySelector('.page-content');
+        }
+
+        if (newContent) {
+          contentCard.classList.remove(slideClassOut);
+          contentCard.classList.add(slideClassIn);
+
+          contentCard.innerHTML = newContent.innerHTML;
+          window.history.pushState({ path: url }, '', url);
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              contentCard.classList.remove(slideClassIn);
+              setTimeout(() => {
+                contentCard.classList.remove('ajax-slide-container');
+              }, 300);
+            });
+          });
+
+          // Re-initialize accordion
+          initTransaksiAccordion();
+        } else {
+          window.location.href = url;
+        }
+      })
+      .catch(err => {
+        console.warn('Pagination fetch fallback:', err);
+        window.location.href = url;
+      });
+  });
+
+  window.addEventListener('popstate', () => {
+    window.location.reload();
+  });
+}
+
+// ===================================
+// GROUPED TRANSAKSI ACCORDION
+// ===================================
+function initTransaksiAccordion() {
+  document.querySelectorAll('.date-group-header').forEach(header => {
+    if (header.dataset.accordionBound) return;
+    header.dataset.accordionBound = 'true';
+
+    header.addEventListener('click', () => {
+      const group = header.closest('.transaksi-date-group');
+      if (group) {
+        group.classList.toggle('is-open');
+      }
+    });
+  });
+
+  const btnExpandAll = document.getElementById('btnExpandAll');
+  if (btnExpandAll && !btnExpandAll.dataset.bound) {
+    btnExpandAll.dataset.bound = 'true';
+    btnExpandAll.addEventListener('click', () => {
+      document.querySelectorAll('.transaksi-date-group').forEach(group => {
+        group.classList.add('is-open');
+      });
+    });
+  }
+
+  const btnCollapseAll = document.getElementById('btnCollapseAll');
+  if (btnCollapseAll && !btnCollapseAll.dataset.bound) {
+    btnCollapseAll.dataset.bound = 'true';
+    btnCollapseAll.addEventListener('click', () => {
+      document.querySelectorAll('.transaksi-date-group').forEach(group => {
+        group.classList.remove('is-open');
+      });
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initSidebar();
+  initVerticalPagination();
+  initTransaksiAccordion();
 
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
     overlay.addEventListener('click', e => {
@@ -96,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', () => {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
-    if (window.innerWidth > 768) {
+    if (window.innerWidth > 992) {
       if (sidebar) sidebar.classList.remove('open');
       if (overlay) overlay.classList.remove('show');
     }

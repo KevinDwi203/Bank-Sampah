@@ -3,38 +3,77 @@
    =================================== */
 
 .sidebar {
-  transition: width 0.3s ease, transform 0.3s ease;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s ease;
 }
 
 .sidebar.collapsed {
-  width: 72px;
+  width: 76px;
+}
+
+.sidebar.collapsed .sidebar-header {
+  padding: 20px 10px 16px;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar.collapsed .sidebar-logo {
+  justify-content: center;
+  width: 100%;
 }
 
 .sidebar.collapsed .sidebar-logo .logo-text,
 .sidebar.collapsed .sidebar-user .user-info,
 .sidebar.collapsed .nav-item a span:not(.nav-icon),
 .sidebar.collapsed .nav-section-title,
-.sidebar.collapsed .sidebar-footer a span {
-  display: none;
-}
-
-.sidebar.collapsed .sidebar-logo {
-  justify-content: center;
-  padding: 20px 12px;
+.sidebar.collapsed .sidebar-footer a span:not(.nav-icon) {
+  display: none !important;
 }
 
 .sidebar.collapsed .sidebar-user {
   justify-content: center;
-  padding: 16px 12px;
+  padding: 16px 8px;
 }
 
 .sidebar.collapsed .nav-item {
-  margin: 2px 8px;
+  margin: 4px 8px;
 }
 
 .sidebar.collapsed .nav-item a {
   justify-content: center;
-  padding: 12px;
+  padding: 12px 0;
+  position: relative;
+}
+
+.sidebar.collapsed .nav-item a .nav-icon {
+  font-size: 20px;
+  margin: 0;
+}
+
+/* Tooltip saat hover di menu dalam kondisi sidebar collapsed */
+.sidebar.collapsed .nav-item a::after {
+  content: attr(title);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-8px);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+}
+
+.sidebar.collapsed .nav-item a:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
 }
 
 .sidebar.collapsed .sidebar-footer {
@@ -43,16 +82,106 @@
 
 .sidebar.collapsed .sidebar-footer a {
   justify-content: center;
-  padding: 10px;
+  padding: 10px 0;
+  position: relative;
+}
+
+.sidebar.collapsed .sidebar-footer a::after {
+  content: attr(title);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-8px);
+  background: #dc2626;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+}
+
+.sidebar.collapsed .sidebar-footer a:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Tombol Desktop Toggle Sidebar */
+.sidebar-desktop-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  flex-shrink: 0;
+}
+
+.sidebar-desktop-toggle:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: scale(1.05);
+}
+
+.sidebar-desktop-toggle:active {
+  transform: scale(0.95);
+}
+
+.sidebar-toggle-chevron {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed .sidebar-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+/* Pre-render zero-shift support */
+html.sidebar-collapsed-preload .sidebar {
+  width: 76px !important;
+  transition: none !important;
+}
+
+html.sidebar-collapsed-preload .main-content {
+  margin-left: 76px !important;
+  width: calc(100% - 76px) !important;
+  transition: none !important;
+}
+
+html.sidebar-collapsed-preload .sidebar .logo-text,
+html.sidebar-collapsed-preload .sidebar .user-info,
+html.sidebar-collapsed-preload .sidebar .nav-item a span:not(.nav-icon),
+html.sidebar-collapsed-preload .sidebar .nav-section-title,
+html.sidebar-collapsed-preload .sidebar .sidebar-footer a span:not(.nav-icon) {
+  display: none !important;
+}
+
+html.sidebar-collapsed-preload .sidebar-toggle-chevron {
+  transform: rotate(180deg) !important;
 }
 
 /* Main content adjustment */
 .main-content {
-  transition: margin-left 0.3s ease;
+  margin-left: 260px;
+  width: calc(100% - 260px);
+  min-height: 100vh;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .main-content.expanded {
-  margin-left: 72px;
+  margin-left: 76px;
+  width: calc(100% - 76px);
 }
 
 /* Sidebar toggle button (Mobile & Tablet) */
@@ -340,17 +469,305 @@ select.form-control {
   padding: 1px 6px;
 }
 
-/* Trash tag for dynamic categories */
-.trash-tag {
+/* ===================================
+   VERTICAL SLIDE PAGINATION
+   =================================== */
+.vertical-pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 0 12px;
+}
+
+.vertical-pagination {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  padding: 10px 8px;
+  user-select: none;
+}
+
+.v-page-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #0f172a; /* Navy gelap */
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.v-chevron-icon {
+  width: 18px;
+  height: 18px;
+  stroke: #0f172a; /* Navy gelap */
+  display: block;
+  transition: transform 0.2s ease, stroke 0.2s ease;
+}
+
+.v-page-btn:hover:not(.disabled) {
+  background: #0f172a;
+  border-color: #0f172a;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.2);
+}
+
+.v-page-btn:hover:not(.disabled) .v-chevron-icon {
+  stroke: #ffffff;
+}
+
+.v-page-btn:active:not(.disabled) {
+  transform: translateY(0) scale(0.95);
+}
+
+.v-page-btn.disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.v-page-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 6px;
+}
+
+.v-page-current {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a; /* Navy gelap */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+
+/* Transisi konten halus (AJAX Slide Transition) */
+.ajax-slide-container {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+.ajax-slide-out-up {
+  transform: translateY(-20px);
+  opacity: 0;
+}
+
+.ajax-slide-out-down {
+  transform: translateY(20px);
+  opacity: 0;
+}
+
+.ajax-slide-in-start-up {
+  transform: translateY(20px);
+  opacity: 0;
+}
+
+.ajax-slide-in-start-down {
+  transform: translateY(-20px);
+  opacity: 0;
+}
+
+/* ===================================
+   GROUPED RIWAYAT TRANSAKSI
+   =================================== */
+.transaksi-full-layout {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.transaksi-filter-card {
+  margin-bottom: 24px;
+}
+
+.transaksi-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.transaksi-date-group {
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.transaksi-date-group:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+  border-color: #cbd5e1;
+}
+
+.date-group-header {
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  gap: 14px;
+  flex-wrap: wrap;
+  transition: background 0.2s ease;
+}
+
+.date-group-header:hover {
+  background: #f1f5f9;
+}
+
+.date-group-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.date-group-chevron {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+
+.transaksi-date-group.is-open .date-group-chevron {
+  transform: rotate(180deg);
+}
+
+.date-group-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-group-count {
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.date-group-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.date-stat-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 20px;
-  font-size: 10.5px;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
   font-weight: 600;
+}
+
+.date-stat-badge.weight {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.date-stat-badge.value {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.date-group-body {
+  display: none;
+  padding: 0;
+}
+
+.transaksi-date-group.is-open .date-group-body {
+  display: block;
+}
+
+.transaksi-inner-table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+.transaksi-inner-table-wrapper table {
+  margin: 0;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.transaksi-inner-table-wrapper th {
+  background: #fafafa;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
+
+.transaksi-inner-table-wrapper td {
+  padding: 12px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.transaksi-inner-table-wrapper tr:last-child td {
+  border-bottom: none;
+}
+
+.transaksi-inner-table-wrapper tr:hover td {
+  background: #f8fafc;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .date-group-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .date-group-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 
 /* Print styles for PDF */
 @media print {
