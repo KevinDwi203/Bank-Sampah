@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
             ->only(['index', 'show'])
             ->parameters(['tabungan' => 'nasabah']);
 
+        Route::get('laporan/semua-bulan', [LaporanController::class, 'semuaBulan'])->name('laporan.semua-bulan');
         Route::get('laporan/pdf/rekap', [LaporanController::class, 'pdfRekap'])->name('laporan.pdf.rekap');
         Route::get('laporan/{laporan}/pdf', [LaporanController::class, 'pdfSingle'])->name('laporan.pdf.single');
         Route::resource('laporan', LaporanController::class);

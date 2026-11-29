@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Laporan;
 use App\Models\LaporanItem;
 use App\Models\JenisSampah;
+use App\Models\Transaksi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -316,6 +317,194 @@ class LaporanController extends Controller
 
         $safeKode = str_replace(['/', '\\'], '-', $laporan->kode);
         return $pdf->download("{$safeKode}.pdf");
+    }
+
+    public function semuaBulan(Request $request)
+    {
+        $tahun = (int) $request->get('tahun', now()->year);
+        $sumber = $request->get('sumber', 'transaksi'); // 'transaksi', 'laporan', 'semua'
+
+        $urutanJenis = ['GP', 'BP', 'KD', 'KL', 'GB', 'BE1', 'BE2', 'DP', 'HVS', 'KB', 'BU', 'PK', 'AL'];
+        $namaMap = [
+            'Gelas Plastik' => 'GP',
+            'Botol Plastik' => 'BP',
+            'Kardus' => 'KD',
+            'Kaleng' => 'KL',
+            'Gebrus' => 'GB',
+            'Besi 1' => 'BE1',
+            'Besi 2' => 'BE2',
+            'Duplek' => 'DP',
+            'Kertas HVS' => 'HVS',
+            'Kertas Buram' => 'KB',
+            'Buku' => 'BU',
+            'Plastik Keras' => 'PK',
+            'Aluminium' => 'AL',
+        ];
+
+        // 1. Ambil data transaksi setoran jika sumber 'transaksi' atau 'semua'
+        $transaksis = collect();
+        if (in_array($sumber, ['transaksi', 'semua'])) {
+            $transaksis = Transaksi::selesai()
+                ->with('jenisSampah')
+                ->whereYear('tanggal', $tahun)
+                ->get();
+        }
+
+        // 2. Ambil data laporan manual jika sumber 'laporan' atau 'semua'
+        $laporanItems = collect();
+        if (in_array($sumber, ['laporan', 'semua'])) {
+            $laporanItems = LaporanItem::with('laporan')
+                ->whereHas('laporan', function ($q) use ($tahun) {
+                    $q->whereYear('tanggal', $tahun);
+                })
+                ->get();
+        }
+
+        // Inisialisasi data 12 bulan
+        $monthlyData = [];
+        $grandTotalKg = array_fill_keys($urutanJenis, 0.0);
+        $grandLainnyaBerat = 0.0;
+        $grandLainnyaTotal = 0.0;
+        $grandTotalBerat = 0.0;
+        $grandTotalSaldo = 0.0;
+        $bulanAktifCount = 0;
+
+        for ($m = 1; $m <= 12; $m++) {
+            $monthName = \Carbon\Carbon::create($tahun, $m, 1)->locale('id')->isoFormat('MMMM');
+
+            $beratPerJenis = array_fill_keys($urutanJenis, 0.0);
+            $lainnyaList = [];
+            $totalBeratBulan = 0.0;
+            $totalSaldoBulan = 0.0;
+            $itemCount = 0;
+
+            // Proses data Transaksi Setoran
+            $trMonth = $transaksis->filter(function ($t) use ($m) {
+                return (int) $t->tanggal->format('n') === $m;
+            });
+
+            foreach ($trMonth as $tr) {
+                $berat = (float) $tr->berat_kg;
+                $total = (float) $tr->total;
+                $totalBeratBulan += $berat;
+                $totalSaldoBulan += $total;
+                $itemCount++;
+
+                $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
+                if (!$kode && $tr->jenisSampah) {
+                    $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
+                }
+
+                if ($kode && in_array($kode, $urutanJenis, true)) {
+                    $beratPerJenis[$kode] += $berat;
+                } else {
+                    $lainnyaList[] = [
+                        'nama' => $tr->jenisSampah->nama ?? 'Lainnya',
+                        'berat' => $berat,
+                        'total' => $total,
+                    ];
+                }
+            }
+
+            // Proses data Laporan Manual jika ada
+            $lapMonth = $laporanItems->filter(function ($it) use ($m) {
+                return (int) date('n', strtotime($it->laporan->tanggal)) === $m;
+            });
+
+            foreach ($lapMonth as $it) {
+                $berat = (float) $it->berat_kg;
+                $subtotal = (float) $it->subtotal;
+                $totalBeratBulan += $berat;
+                $totalSaldoBulan += $subtotal;
+                $itemCount++;
+
+                $kode = '';
+                if ($it->jenis_id && $it->jenisSampah) {
+                    $kode = strtoupper(trim($it->jenisSampah->kode ?? ''));
+                }
+                if (!$kode) {
+                    $kode = $namaMap[$it->nama_jenis] ?? '';
+                }
+
+                if ($kode && in_array($kode, $urutanJenis, true)) {
+                    $beratPerJenis[$kode] += $berat;
+                } else {
+                    $lainnyaList[] = [
+                        'nama' => $it->nama_jenis,
+                        'berat' => $berat,
+                        'total' => $subtotal,
+                    ];
+                }
+            }
+
+            $lainnyaNama = collect($lainnyaList)->pluck('nama')->unique()->implode(', ');
+            $lainnyaBerat = (float) collect($lainnyaList)->sum('berat');
+            $lainnyaTotal = (float) collect($lainnyaList)->sum('total');
+
+            if ($totalBeratBulan > 0 || $totalSaldoBulan > 0) {
+                $bulanAktifCount++;
+            }
+
+            // Akumulasi grand total tahunan
+            foreach ($urutanJenis as $kode) {
+                $grandTotalKg[$kode] += $beratPerJenis[$kode];
+            }
+            $grandLainnyaBerat += $lainnyaBerat;
+            $grandLainnyaTotal += $lainnyaTotal;
+            $grandTotalBerat += $totalBeratBulan;
+            $grandTotalSaldo += $totalSaldoBulan;
+
+            $monthlyData[] = [
+                'no' => $m,
+                'bulan' => $monthName,
+                'berat' => $beratPerJenis,
+                'lainnya_nama' => $lainnyaNama,
+                'lainnya_berat' => $lainnyaBerat,
+                'lainnya_total' => $lainnyaTotal,
+                'total_berat' => $totalBeratBulan,
+                'total_saldo' => $totalSaldoBulan,
+                'item_count' => $itemCount,
+            ];
+        }
+
+        // Ambil daftar tahun dari transaksi dan laporan
+        $yearsTr = Transaksi::selectRaw('YEAR(tanggal) as th')
+            ->distinct()
+            ->orderByDesc('th')
+            ->pluck('th')
+            ->toArray();
+
+        $yearsLap = Laporan::withoutGlobalScopes()
+            ->selectRaw('YEAR(tanggal) as th')
+            ->distinct()
+            ->pluck('th')
+            ->toArray();
+
+        $years = array_unique(array_filter(array_merge($yearsTr, $yearsLap)));
+        if (empty($years)) {
+            $years = [now()->year];
+        }
+        if (!in_array(now()->year, $years)) {
+            $years[] = now()->year;
+        }
+        if (!in_array($tahun, $years)) {
+            $years[] = $tahun;
+        }
+        rsort($years);
+
+        return view('laporan.semua-bulan', compact(
+            'monthlyData',
+            'tahun',
+            'years',
+            'sumber',
+            'urutanJenis',
+            'grandTotalKg',
+            'grandLainnyaBerat',
+            'grandLainnyaTotal',
+            'grandTotalBerat',
+            'grandTotalSaldo',
+            'bulanAktifCount'
+        ));
     }
 
     protected function generateNextKode(): string

@@ -69,8 +69,11 @@
         </li>
 
         <p class="nav-section-title">Laporan</p>
-        <li class="nav-item {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
-            <a href="{{ route('laporan.index') }}" title="Laporan"><span class="nav-icon">📊</span> <span>Laporan</span></a>
+        <li class="nav-item {{ request()->routeIs('laporan.index') || request()->routeIs('laporan.create') || request()->routeIs('laporan.edit') || request()->routeIs('laporan.show') ? 'active' : '' }}">
+            <a href="{{ route('laporan.index') }}" title="Laporan Manual"><span class="nav-icon">📊</span> <span>Laporan Manual</span></a>
+        </li>
+        <li class="nav-item {{ request()->routeIs('laporan.semua-bulan') ? 'active' : '' }}">
+            <a href="{{ route('laporan.semua-bulan') }}" title="Rekap Semua Bulan"><span class="nav-icon">📅</span> <span>Rekap Semua Bulan</span></a>
         </li>
         <li class="nav-item {{ request()->routeIs('jenis-sampah.*') ? 'active' : '' }}">
             <a href="{{ route('jenis-sampah.index') }}" title="Harga Sampah"><span class="nav-icon">🏷️</span> <span>Harga Sampah</span></a>

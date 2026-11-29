@@ -9,6 +9,7 @@
         <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
             <div class="card-title"><span>📅</span> Filter Periode &amp; Laporan</div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{{ route('laporan.semua-bulan') }}" class="btn btn-outline">📅 Rekap Semua Bulan</a>
                 <a href="{{ route('laporan.create') }}" class="btn btn-primary">➕ Input Laporan Baru</a>
                 <a href="{{ route('laporan.pdf.rekap', ['bulan' => $bulan, 'tahun' => $tahun]) }}" class="btn btn-outline" target="_blank">📄 Unduh PDF</a>
             </div>
