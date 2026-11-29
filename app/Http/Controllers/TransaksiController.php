@@ -15,7 +15,7 @@ class TransaksiController extends Controller
     public function index(Request $request)
     {
         $page = (int) $request->get('page', 1);
-        $perPage = 25;
+        $perPage = 5; // 5 tanggal pembukuan per halaman
 
         // Base query transaksi dengan filter
         $baseQuery = Transaksi::query();
@@ -49,16 +49,20 @@ class TransaksiController extends Controller
             $baseQuery->whereDate('tanggal', '<=', $request->sampai);
         }
 
-        // Ambil kunjungan unik: pasangan (tanggal, nasabah_id)
-        $distinctVisits = (clone $baseQuery)
-            ->select('tanggal', 'nasabah_id')
+        // Ambil daftar tanggal unik yang memiliki transaksi sesuai filter
+        $distinctDates = (clone $baseQuery)
+            ->select('tanggal')
             ->distinct()
             ->orderByDesc('tanggal')
-            ->orderByDesc('nasabah_id')
-            ->get();
+            ->pluck('tanggal')
+            ->map(function ($d) {
+                return $d instanceof \Carbon\Carbon ? $d->format('Y-m-d') : (string)$d;
+            })
+            ->filter()
+            ->values();
 
-        $totalVisits = $distinctVisits->count();
-        $currentVisits = $distinctVisits->forPage($page, $perPage);
+        $totalDates = $distinctDates->count();
+        $currentDates = $distinctDates->forPage($page, $perPage);
 
         $urutanJenis = ['GP', 'BP', 'KD', 'KL', 'GB', 'BE1', 'BE2', 'DP', 'HVS', 'KB', 'BU', 'PK', 'AL'];
         $namaMap = [
@@ -77,112 +81,139 @@ class TransaksiController extends Controller
             'Aluminium' => 'AL',
         ];
 
-        $rows = [];
-        if ($currentVisits->isNotEmpty()) {
-            $dates = $currentVisits->map(function ($v) {
-                return $v->tanggal instanceof \Carbon\Carbon ? $v->tanggal->format('Y-m-d') : (string)$v->tanggal;
-            })->unique()->values();
-            $nasabahIds = $currentVisits->pluck('nasabah_id')->unique()->values();
+        $dateTables = [];
 
-            $transaksis = Transaksi::with(['nasabah', 'jenisSampah'])
-                ->whereIn('tanggal', $dates)
-                ->whereIn('nasabah_id', $nasabahIds)
+        if ($currentDates->isNotEmpty()) {
+            // Ambil seluruh transaksi untuk tanggal-tanggal di halaman ini sesuai filter
+            $transaksis = (clone $baseQuery)
+                ->with(['nasabah', 'jenisSampah'])
+                ->whereIn('tanggal', $currentDates)
+                ->orderBy('nasabah_id')
                 ->get();
 
-            $groupedTr = $transaksis->groupBy(function ($tr) {
-                $t = $tr->tanggal ? $tr->tanggal->format('Y-m-d') : '';
-                return "{$t}|{$tr->nasabah_id}";
+            $groupedByDate = $transaksis->groupBy(function ($tr) {
+                return $tr->tanggal ? $tr->tanggal->format('Y-m-d') : '';
             });
 
-            foreach ($currentVisits as $visit) {
-                $tStr = $visit->tanggal instanceof \Carbon\Carbon ? $visit->tanggal->format('Y-m-d') : (string)$visit->tanggal;
-                $key = "{$tStr}|{$visit->nasabah_id}";
-                $items = $groupedTr->get($key, collect());
+            foreach ($currentDates as $dateStr) {
+                $trForDate = $groupedByDate->get($dateStr, collect());
+                if ($trForDate->isEmpty()) continue;
 
-                if ($items->isEmpty()) continue;
+                // Kelompokkan per nasabah di tanggal ini
+                $groupedByNasabah = $trForDate->groupBy('nasabah_id');
 
-                $nasabah = $items->first()->nasabah;
-                $beratPerJenis = array_fill_keys($urutanJenis, 0.0);
-                $lainnyaList = [];
-                $totalBerat = 0.0;
-                $totalSaldo = 0.0;
-                $ids = [];
-                $cleanItems = [];
+                $rowsForDate = [];
+                $sumKgDate = array_fill_keys($urutanJenis, 0.0);
+                $sumLainnyaBeratDate = 0.0;
+                $sumLainnyaTotalDate = 0.0;
+                $totalBeratDate = 0.0;
+                $totalSaldoDate = 0.0;
 
-                foreach ($items as $tr) {
-                    $ids[] = $tr->id;
-                    $berat = (float) $tr->berat_kg;
-                    $total = (float) $tr->total;
-                    $totalBerat += $berat;
-                    $totalSaldo += $total;
+                foreach ($groupedByNasabah as $nasabahId => $items) {
+                    $nasabah = $items->first()->nasabah;
+                    $beratPerJenis = array_fill_keys($urutanJenis, 0.0);
+                    $lainnyaList = [];
+                    $nasabahBerat = 0.0;
+                    $nasabahSaldo = 0.0;
+                    $ids = [];
+                    $cleanItems = [];
 
-                    $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
-                    if (!$kode && $tr->jenisSampah) {
-                        $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
-                    }
+                    foreach ($items as $tr) {
+                        $ids[] = $tr->id;
+                        $berat = (float) $tr->berat_kg;
+                        $total = (float) $tr->total;
+                        $nasabahBerat += $berat;
+                        $nasabahSaldo += $total;
 
-                    if ($kode && in_array($kode, $urutanJenis, true)) {
-                        $beratPerJenis[$kode] += $berat;
-                    } else {
-                        $lainnyaList[] = [
-                            'nama' => $tr->jenisSampah->nama ?? 'Lainnya',
-                            'berat' => $berat,
+                        $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
+                        if (!$kode && $tr->jenisSampah) {
+                            $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
+                        }
+
+                        if ($kode && in_array($kode, $urutanJenis, true)) {
+                            $beratPerJenis[$kode] += $berat;
+                            $sumKgDate[$kode] += $berat;
+                        } else {
+                            $lainnyaList[] = [
+                                'nama' => $tr->jenisSampah->nama ?? 'Lainnya',
+                                'berat' => $berat,
+                                'total' => $total,
+                            ];
+                        }
+
+                        $cleanItems[] = [
+                            'id' => $tr->id,
+                            'kode' => $tr->kode,
+                            'nama_jenis' => $tr->jenisSampah->nama ?? 'Lainnya',
+                            'ikon' => $tr->jenisSampah->ikon ?? '♻️',
+                            'berat_kg' => $berat,
+                            'harga_warga_kg' => (float) $tr->harga_warga_kg,
                             'total' => $total,
+                            'poin_dapat' => (int) $tr->poin_dapat,
+                            'catatan' => $tr->catatan,
+                            'status' => $tr->status,
                         ];
                     }
 
-                    $cleanItems[] = [
-                        'id' => $tr->id,
-                        'kode' => $tr->kode,
-                        'nama_jenis' => $tr->jenisSampah->nama ?? 'Lainnya',
-                        'ikon' => $tr->jenisSampah->ikon ?? '♻️',
-                        'berat_kg' => $berat,
-                        'harga_warga_kg' => (float) $tr->harga_warga_kg,
-                        'total' => $total,
-                        'poin_dapat' => (int) $tr->poin_dapat,
-                        'catatan' => $tr->catatan,
-                        'status' => $tr->status,
+                    $lainnyaNama = collect($lainnyaList)->pluck('nama')->unique()->implode(', ');
+                    $lainnyaBerat = (float) collect($lainnyaList)->sum('berat');
+                    $lainnyaTotal = (float) collect($lainnyaList)->sum('total');
+
+                    $sumLainnyaBeratDate += $lainnyaBerat;
+                    $sumLainnyaTotalDate += $lainnyaTotal;
+                    $totalBeratDate += $nasabahBerat;
+                    $totalSaldoDate += $nasabahSaldo;
+
+                    $rowsForDate[] = [
+                        'nasabah' => $nasabah,
+                        'kartu' => $nasabah->nomor_kartu ?? $nasabah->kode ?? '-',
+                        'berat' => $beratPerJenis,
+                        'lainnya_nama' => $lainnyaNama,
+                        'lainnya_berat' => $lainnyaBerat,
+                        'lainnya_total' => $lainnyaTotal,
+                        'total_berat' => $nasabahBerat,
+                        'total_saldo' => $nasabahSaldo,
+                        'ids' => $ids,
+                        'items' => $cleanItems,
                     ];
                 }
 
-                $lainnyaNama = collect($lainnyaList)->pluck('nama')->unique()->implode(', ');
-                $lainnyaBerat = (float) collect($lainnyaList)->sum('berat');
-                $lainnyaTotal = (float) collect($lainnyaList)->sum('total');
-
-                $rows[] = [
-                    'tanggal' => $visit->tanggal,
-                    'nasabah' => $nasabah,
-                    'berat' => $beratPerJenis,
-                    'lainnya_nama' => $lainnyaNama,
-                    'lainnya_berat' => $lainnyaBerat,
-                    'lainnya_total' => $lainnyaTotal,
-                    'total_berat' => $totalBerat,
-                    'total_saldo' => $totalSaldo,
-                    'ids' => $ids,
-                    'items' => $cleanItems,
+                $carbonDate = \Carbon\Carbon::parse($dateStr);
+                $dateTables[] = [
+                    'tanggal' => $dateStr,
+                    'carbon' => $carbonDate,
+                    'formatted_date' => $carbonDate->locale('id')->isoFormat('dddd, D MMMM YYYY'),
+                    'short_date' => $carbonDate->locale('id')->isoFormat('D MMMM YYYY'),
+                    'rows' => $rowsForDate,
+                    'nasabah_count' => count($rowsForDate),
+                    'sum_kg' => $sumKgDate,
+                    'sum_lainnya_berat' => $sumLainnyaBeratDate,
+                    'sum_lainnya_total' => $sumLainnyaTotalDate,
+                    'total_berat' => $totalBeratDate,
+                    'total_saldo' => $totalSaldoDate,
                 ];
             }
         }
 
-        $paginatedRows = new LengthAwarePaginator(
-            $rows,
-            $totalVisits,
+        $paginatedDates = new LengthAwarePaginator(
+            $dateTables,
+            $totalDates,
             $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        $transaksi = $paginatedRows;
+        $transaksi = $paginatedDates;
         $jenisSampah = JenisSampah::aktif()->orderBy('nama')->get();
         $stats = $this->getStatsHariIni();
 
         return view('transaksi.index', compact(
-            'paginatedRows',
+            'paginatedDates',
             'transaksi',
             'jenisSampah',
             'stats',
             'urutanJenis',
-            'totalVisits'
+            'totalDates'
         ));
     }
 

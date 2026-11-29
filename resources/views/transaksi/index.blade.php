@@ -95,206 +95,192 @@
         </div>
     </div>
 
-    <!-- TABEL UTAMA: MATRIKS SETORAN SAMPAH -->
-    <div class="card matrix-table-card">
-        <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
-            <div class="card-title">
-                <span>📋</span> Tabel Riwayat Setoran Sampah
-            </div>
-            <div style="font-size: 12.5px; color: var(--text-muted);">
-                Total: <strong>{{ $totalVisits }}</strong> baris setoran tercatat
-            </div>
-        </div>
+    <!-- DAFTAR TABEL SETORAN PER TANGGAL -->
+    <div id="transaksiTablesContainer">
+        @forelse ($paginatedDates as $table)
+            <div class="card matrix-date-card" style="margin-bottom: 24px;">
+                <!-- JUDUL TABEL TANGGAL & STAT RINGKASAN -->
+                <div class="card-header matrix-date-header" style="flex-wrap: wrap; gap: 12px; background: #f8fafc; border-bottom: 2px solid #86efac;">
+                    <div class="card-title" style="display: flex; align-items: center; gap: 8px; font-size: 16px; color: #166534;">
+                        <span style="font-size: 20px;">📅</span>
+                        <span>Tanggal: <strong>{{ $table['formatted_date'] }}</strong></span>
+                    </div>
+                    <div class="date-header-badges" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <span class="matrix-badge nasabah-badge" title="Jumlah nasabah yang menyetor pada tanggal ini">
+                            <span>👥</span> <strong>{{ $table['nasabah_count'] }}</strong> Nasabah
+                        </span>
+                        <span class="matrix-badge weight-badge" title="Total berat sampah yang disetor pada tanggal ini">
+                            <span>⚖️</span> <strong>{{ number_format($table['total_berat'], 2, ',', '.') }}</strong> kg
+                        </span>
+                        <span class="matrix-badge value-badge" title="Total perputaran uang setoran pada tanggal ini">
+                            <span>💰</span> <strong>{{ formatRupiah($table['total_saldo']) }}</strong>
+                        </span>
+                    </div>
+                </div>
 
-        <div class="table-wrapper matrix-table-wrapper">
-            <table class="table-matrix">
-                <thead>
-                    <!-- BARIS HEADER UTAMA (BARIS 1) -->
-                    <tr class="matrix-head-top">
-                        <th rowspan="2" class="th-green col-sticky col-tgl">Tgl.</th>
-                        <th rowspan="2" class="th-green col-sticky col-kartu">No. Kartu</th>
-                        <th rowspan="2" class="th-green col-sticky col-nasabah">Nasabah</th>
-                        <th colspan="13" class="th-green-center">Jenis Sampah/Kg</th>
-                        <th colspan="3" class="th-green-center">Lainnya</th>
-                        <th rowspan="2" class="th-green col-total-berat">Total Berat</th>
-                        <th rowspan="2" class="th-green col-jumlah-saldo">Jumlah Saldo</th>
-                        <th rowspan="2" class="th-green col-total">TOTAL</th>
-                        <th rowspan="2" class="th-green col-aksi">Aksi</th>
-                    </tr>
-                    <!-- BARIS SUB-HEADER (BARIS 2) -->
-                    <tr class="matrix-head-sub">
-                        {{-- 13 Kolom Jenis Sampah Standar --}}
-                        <th class="th-yellow" title="Gelas Plastik">GP</th>
-                        <th class="th-yellow" title="Botol Plastik">BP</th>
-                        <th class="th-yellow" title="Kardus">KD</th>
-                        <th class="th-yellow" title="Kaleng">KL</th>
-                        <th class="th-yellow" title="Gebrus">GB</th>
-                        <th class="th-yellow" title="Besi 1">BE1</th>
-                        <th class="th-yellow" title="Besi 2">BE2</th>
-                        <th class="th-yellow" title="Duplek">DP</th>
-                        <th class="th-yellow" title="Kertas HVS">HVS</th>
-                        <th class="th-yellow" title="Kertas Buram">KB</th>
-                        <th class="th-yellow" title="Buku">BU</th>
-                        <th class="th-yellow" title="Plastik Keras">PK</th>
-                        <th class="th-yellow" title="Aluminium">AL</th>
-                        {{-- 3 Kolom Kategori Lainnya --}}
-                        <th class="th-blue" title="Nama Jenis Lainnya">Jenis</th>
-                        <th class="th-blue" title="Berat (Kg) Lainnya">Berat</th>
-                        <th class="th-blue" title="Total Nilai (Rp) Lainnya">Total Rp</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @php
-                        $sumKg = array_fill_keys($urutanJenis, 0.0);
-                        $sumLainnyaBerat = 0.0;
-                        $sumLainnyaTotal = 0.0;
-                        $sumTotalBerat = 0.0;
-                        $sumTotalSaldo = 0.0;
-                    @endphp
+                <!-- TABEL MATRIKS PADA TANGGAL INI (KOLOM TGL DIHAPUS, JADI JUDUL) -->
+                <div class="table-wrapper matrix-table-wrapper">
+                    <table class="table-matrix">
+                        <thead>
+                            <!-- BARIS 1: HEADER UTAMA -->
+                            <tr class="matrix-head-top">
+                                <th rowspan="2" class="th-green col-kartu">No. Kartu</th>
+                                <th rowspan="2" class="th-green col-nasabah">Nasabah</th>
+                                <th colspan="13" class="th-green-center">Jenis Sampah/Kg</th>
+                                <th colspan="3" class="th-green-center">Lainnya</th>
+                                <th rowspan="2" class="th-green col-total-berat">Total Berat</th>
+                                <th rowspan="2" class="th-green col-jumlah-saldo">Jumlah Saldo</th>
+                                <th rowspan="2" class="th-green col-total">TOTAL</th>
+                                <th rowspan="2" class="th-green col-aksi">Aksi</th>
+                            </tr>
+                            <!-- BARIS 2: SUB-HEADER (KUNING & BIRU) -->
+                            <tr class="matrix-head-sub">
+                                {{-- 13 Kolom Jenis Sampah Standar (Kuning) --}}
+                                <th class="th-yellow" title="Gelas Plastik">GP</th>
+                                <th class="th-yellow" title="Botol Plastik">BP</th>
+                                <th class="th-yellow" title="Kardus">KD</th>
+                                <th class="th-yellow" title="Kaleng">KL</th>
+                                <th class="th-yellow" title="Gebrus">GB</th>
+                                <th class="th-yellow" title="Besi 1">BE1</th>
+                                <th class="th-yellow" title="Besi 2">BE2</th>
+                                <th class="th-yellow" title="Duplek">DP</th>
+                                <th class="th-yellow" title="Kertas HVS">HVS</th>
+                                <th class="th-yellow" title="Kertas Buram">KB</th>
+                                <th class="th-yellow" title="Buku">BU</th>
+                                <th class="th-yellow" title="Plastik Keras">PK</th>
+                                <th class="th-yellow" title="Aluminium">AL</th>
+                                {{-- 3 Kolom Lainnya (Biru) --}}
+                                <th class="th-blue" title="Nama Jenis Lainnya">Jenis</th>
+                                <th class="th-blue" title="Berat (Kg) Lainnya">Berat</th>
+                                <th class="th-blue" title="Total Nilai (Rp) Lainnya">Total Rp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($table['rows'] as $row)
+                                <tr class="matrix-row">
+                                    <!-- No. Kartu -->
+                                    <td class="text-center cell-card">
+                                        <strong>{{ $row['kartu'] }}</strong>
+                                    </td>
 
-                    @forelse ($paginatedRows as $row)
-                        @php
-                            $sumTotalBerat += $row['total_berat'];
-                            $sumTotalSaldo += $row['total_saldo'];
-                            $sumLainnyaBerat += $row['lainnya_berat'];
-                            $sumLainnyaTotal += $row['lainnya_total'];
-                            foreach ($urutanJenis as $kode) {
-                                $sumKg[$kode] += ($row['berat'][$kode] ?? 0);
-                            }
-                            $tglFmt = $row['tanggal']
-                                ? \Carbon\Carbon::parse($row['tanggal'])->format('d/m/Y')
-                                : '-';
-                            $kartuFmt = $row['nasabah']->nomor_kartu ?? $row['nasabah']->kode ?? '-';
-                        @endphp
-                        <tr class="matrix-row">
-                            <!-- Tanggal -->
-                            <td class="text-center col-sticky col-tgl cell-date">
-                                {{ $tglFmt }}
-                            </td>
+                                    <!-- Nama Nasabah -->
+                                    <td class="cell-nasabah">
+                                        <strong>{{ $row['nasabah']->nama ?? 'Nasabah' }}</strong>
+                                    </td>
 
-                            <!-- No. Kartu -->
-                            <td class="text-center col-sticky col-kartu cell-card">
-                                <strong>{{ $kartuFmt }}</strong>
-                            </td>
+                                    <!-- 13 Kolom Jenis Sampah Standar -->
+                                    @foreach ($urutanJenis as $kode)
+                                        @php $val = (float) ($row['berat'][$kode] ?? 0); @endphp
+                                        <td class="text-center cell-num {{ $val > 0 ? 'has-weight-yellow' : 'cell-dash' }}">
+                                            {{ $val > 0 ? number_format($val, 2, ',', '.') : '' }}
+                                        </td>
+                                    @endforeach
 
-                            <!-- Nama Nasabah -->
-                            <td class="col-sticky col-nasabah cell-nasabah">
-                                <strong>{{ $row['nasabah']->nama ?? 'Nasabah' }}</strong>
-                            </td>
+                                    <!-- 3 Kolom Kategori Lainnya -->
+                                    <td class="cell-text {{ $row['lainnya_nama'] ? 'has-weight-blue' : 'cell-dash' }}" title="{{ $row['lainnya_nama'] }}">
+                                        {{ $row['lainnya_nama'] ?: '' }}
+                                    </td>
+                                    <td class="text-center cell-num {{ $row['lainnya_berat'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
+                                        {{ $row['lainnya_berat'] > 0 ? number_format($row['lainnya_berat'], 2, ',', '.') : '' }}
+                                    </td>
+                                    <td class="text-right cell-rp {{ $row['lainnya_total'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
+                                        {{ $row['lainnya_total'] > 0 ? formatRupiah($row['lainnya_total']) : '' }}
+                                    </td>
 
-                            <!-- 13 Kolom Jenis Sampah (GP, BP, KD, KL, GB, BE1, BE2, DP, HVS, KB, BU, PK, AL) -->
-                            @foreach ($urutanJenis as $kode)
-                                @php $val = (float) ($row['berat'][$kode] ?? 0); @endphp
-                                <td class="text-center cell-num {{ $val > 0 ? 'has-weight-yellow' : 'cell-dash' }}">
-                                    {{ $val > 0 ? number_format($val, 2, ',', '.') : '' }}
-                                </td>
-                            @endforeach
+                                    <!-- Total Berat (kg) -->
+                                    <td class="text-right cell-total-berat">
+                                        <strong>{{ number_format($row['total_berat'], 2, ',', '.') }}</strong>
+                                    </td>
 
-                            <!-- 3 Kolom Lainnya -->
-                            <td class="cell-text {{ $row['lainnya_nama'] ? 'has-weight-blue' : 'cell-dash' }}" title="{{ $row['lainnya_nama'] }}">
-                                {{ $row['lainnya_nama'] ?: '' }}
-                            </td>
-                            <td class="text-center cell-num {{ $row['lainnya_berat'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
-                                {{ $row['lainnya_berat'] > 0 ? number_format($row['lainnya_berat'], 2, ',', '.') : '' }}
-                            </td>
-                            <td class="text-right cell-rp {{ $row['lainnya_total'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
-                                {{ $row['lainnya_total'] > 0 ? formatRupiah($row['lainnya_total']) : '' }}
-                            </td>
+                                    <!-- Jumlah Saldo (Rp) -->
+                                    <td class="text-right cell-jumlah-saldo">
+                                        <strong>{{ formatRupiah($row['total_saldo']) }}</strong>
+                                    </td>
 
-                            <!-- Total Berat -->
-                            <td class="text-right cell-total-berat">
-                                <strong>{{ number_format($row['total_berat'], 2, ',', '.') }}</strong>
-                            </td>
+                                    <!-- TOTAL (Rp) -->
+                                    <td class="text-right cell-total-rp">
+                                        <strong>{{ formatRupiah($row['total_saldo']) }}</strong>
+                                    </td>
 
-                            <!-- Jumlah Saldo -->
-                            <td class="text-right cell-jumlah-saldo">
-                                <strong>{{ formatRupiah($row['total_saldo']) }}</strong>
-                            </td>
-
-                            <!-- TOTAL -->
-                            <td class="text-right cell-total-rp">
-                                <strong>{{ formatRupiah($row['total_saldo']) }}</strong>
-                            </td>
-
-                            <!-- Aksi -->
-                            <td class="text-center cell-aksi">
-                                <div style="display: inline-flex; align-items: center; gap: 4px;">
-                                    <button type="button" class="btn-icon-sm" onclick='showMatrixDetail(@json($row["items"]), @json($row["nasabah"]->nama ?? "Nasabah"), @json($tglFmt), @json($kartuFmt))' title="Lihat Rincian Setoran">
-                                        👁️
-                                    </button>
-
-                                    @if (auth()->user()?->role === 'Administrator')
-                                        <form action="{{ route('riwayat.batch.destroy') }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus seluruh transaksi setoran pada baris ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            @foreach ($row['ids'] as $idTr)
-                                                <input type="hidden" name="ids[]" value="{{ $idTr }}">
-                                            @endforeach
-                                            <button type="submit" class="btn-icon-sm delete-btn" title="Hapus Baris Setoran">
-                                                🗑️
+                                    <!-- Aksi -->
+                                    <td class="text-center cell-aksi">
+                                        <div style="display: inline-flex; align-items: center; gap: 4px;">
+                                            <button type="button" class="btn-icon-sm" onclick='showMatrixDetail(@json($row["items"]), @json($row["nasabah"]->nama ?? "Nasabah"), @json($table["formatted_date"]), @json($row["kartu"]))' title="Lihat Rincian Setoran">
+                                                👁️
                                             </button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="23" style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
-                                <div style="font-size: 36px; margin-bottom: 8px;">📋</div>
-                                <h4 style="color: #475569; margin-bottom: 4px;">Tidak ada data setoran ditemukan</h4>
-                                <p style="font-size: 13px; margin: 0 0 16px 0;">Silakan ubah filter pencarian atau buat setoran transaksi baru.</p>
-                                <a href="{{ route('riwayat.create') }}" class="btn btn-primary btn-sm">➕ Buat Transaksi Baru</a>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
 
-                @if ($paginatedRows->isNotEmpty())
-                    <!-- BARIS TOTAL HALAMAN -->
-                    <tfoot>
-                        <tr class="matrix-foot">
-                            <td colspan="3" class="col-sticky text-center foot-label">
-                                <strong>TOTAL HALAMAN INI</strong>
-                            </td>
-                            @foreach ($urutanJenis as $kode)
-                                <td class="text-center foot-val">
-                                    {{ $sumKg[$kode] > 0 ? number_format($sumKg[$kode], 2, ',', '.') : '-' }}
-                                </td>
+                                            @if (auth()->user()?->role === 'Administrator')
+                                                <form action="{{ route('riwayat.batch.destroy') }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus seluruh setoran {{ $row['nasabah']->nama ?? 'nasabah' }} pada tanggal ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    @foreach ($row['ids'] as $idTr)
+                                                        <input type="hidden" name="ids[]" value="{{ $idTr }}">
+                                                    @endforeach
+                                                    <button type="submit" class="btn-icon-sm delete-btn" title="Hapus Baris Setoran">
+                                                        🗑️
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
                             @endforeach
-                            <td class="text-center foot-val">-</td>
-                            <td class="text-center foot-val">
-                                {{ $sumLainnyaBerat > 0 ? number_format($sumLainnyaBerat, 2, ',', '.') : '-' }}
-                            </td>
-                            <td class="text-right foot-val">
-                                {{ $sumLainnyaTotal > 0 ? formatRupiah($sumLainnyaTotal) : '-' }}
-                            </td>
-                            <td class="text-right foot-total-berat">
-                                <strong>{{ number_format($sumTotalBerat, 2, ',', '.') }}</strong>
-                            </td>
-                            <td class="text-right foot-jumlah-saldo">
-                                <strong>{{ formatRupiah($sumTotalSaldo) }}</strong>
-                            </td>
-                            <td class="text-right foot-total-rp">
-                                <strong>{{ formatRupiah($sumTotalSaldo) }}</strong>
-                            </td>
-                            <td class="text-center foot-val">-</td>
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
-        </div>
+                        </tbody>
 
-        <!-- VERTICAL SLIDE PAGINATION -->
-        <div style="padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div style="font-size: 12.5px; color: var(--text-muted);">
-                Menampilkan halaman <strong>{{ $paginatedRows->currentPage() }}</strong> dari <strong>{{ $paginatedRows->lastPage() }}</strong> (Total {{ $totalVisits }} setoran)
+                        <!-- FOOTER REKAP TANGGAL INI -->
+                        <tfoot>
+                            <tr class="matrix-foot">
+                                <td colspan="2" class="text-center foot-label">
+                                    <strong>TOTAL TANGGAL {{ strtoupper($table['short_date']) }}</strong>
+                                </td>
+                                @foreach ($urutanJenis as $kode)
+                                    <td class="text-center foot-val">
+                                        {{ $table['sum_kg'][$kode] > 0 ? number_format($table['sum_kg'][$kode], 2, ',', '.') : '-' }}
+                                    </td>
+                                @endforeach
+                                <td class="text-center foot-val">-</td>
+                                <td class="text-center foot-val">
+                                    {{ $table['sum_lainnya_berat'] > 0 ? number_format($table['sum_lainnya_berat'], 2, ',', '.') : '-' }}
+                                </td>
+                                <td class="text-right foot-val">
+                                    {{ $table['sum_lainnya_total'] > 0 ? formatRupiah($table['sum_lainnya_total']) : '-' }}
+                                </td>
+                                <td class="text-right foot-total-berat">
+                                    <strong>{{ number_format($table['total_berat'], 2, ',', '.') }}</strong>
+                                </td>
+                                <td class="text-right foot-jumlah-saldo">
+                                    <strong>{{ formatRupiah($table['total_saldo']) }}</strong>
+                                </td>
+                                <td class="text-right foot-total-rp">
+                                    <strong>{{ formatRupiah($table['total_saldo']) }}</strong>
+                                </td>
+                                <td class="text-center foot-val">-</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        @empty
+            <div class="card" style="text-align: center; padding: 48px 16px; color: var(--text-muted); margin-bottom: 24px;">
+                <div style="font-size: 40px; margin-bottom: 8px;">📋</div>
+                <h4 style="color: #475569; margin-bottom: 4px;">Tidak ada riwayat setoran ditemukan</h4>
+                <p style="font-size: 13.5px; margin: 0 0 16px 0;">Silakan ubah filter pencarian atau tanggal, atau tambahkan transaksi setoran baru.</p>
+                <a href="{{ route('riwayat.create') }}" class="btn btn-primary btn-sm">➕ Tambah Transaksi Baru</a>
+            </div>
+        @endforelse
+    </div>
+
+    <!-- VERTICAL SLIDE PAGINATION & SUMMARY -->
+    @if ($paginatedDates->hasPages() || $totalDates > 0)
+        <div class="card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 8px;">
+            <div style="font-size: 13px; color: var(--text-muted);">
+                Menampilkan halaman <strong>{{ $paginatedDates->currentPage() }}</strong> dari <strong>{{ $paginatedDates->lastPage() }}</strong> (Total <strong>{{ $totalDates }}</strong> tanggal pembukuan)
             </div>
             <div>
-                {{ $paginatedRows->links() }}
+                {{ $paginatedDates->links() }}
             </div>
         </div>
-    </div>
+    @endif
 </div>
 
 <!-- MODAL DETAIL RINCIAN SETORAN -->
@@ -362,14 +348,46 @@
 
 <style>
 /* ===================================================
-   STYLING TABEL MATRIKS PEMBUKUAN SETORAN (EXCEL STYLE)
+   STYLING TABEL MATRIKS PEMBUKUAN SETORAN PER TANGGAL
    =================================================== */
 
-.matrix-table-card {
+.matrix-date-card {
     border-radius: 12px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     border: 1px solid var(--border);
     overflow: hidden;
+}
+
+.matrix-date-header {
+    padding: 12px 20px;
+}
+
+.matrix-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    border: 1px solid transparent;
+}
+
+.nasabah-badge {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+}
+
+.weight-badge {
+    background: #fef9c3;
+    color: #854d0e;
+    border-color: #fef08a;
+}
+
+.value-badge {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #bbf7d0;
 }
 
 .matrix-table-wrapper {
@@ -380,7 +398,7 @@
 
 .table-matrix {
     width: 100%;
-    min-width: 1350px;
+    min-width: 1280px;
     border-collapse: collapse;
     font-size: 12.5px;
     background: #fff;
@@ -427,10 +445,9 @@
     min-width: 65px;
 }
 
-/* Sticky Columns untuk Tgl, No. Kartu, dan Nasabah */
-.table-matrix .col-tgl { min-width: 82px; }
-.table-matrix .col-kartu { min-width: 72px; }
-.table-matrix .col-nasabah { min-width: 140px; }
+/* Lebar Kolom */
+.table-matrix .col-kartu { min-width: 76px; }
+.table-matrix .col-nasabah { min-width: 150px; }
 .table-matrix .col-total-berat { min-width: 90px; }
 .table-matrix .col-jumlah-saldo { min-width: 110px; }
 .table-matrix .col-total { min-width: 110px; }
