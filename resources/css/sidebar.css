@@ -491,7 +491,7 @@ select.form-control {
 }
 
 /* ===================================
-   VERTICAL NUMBERED PAGINATION
+   CENTERED HORIZONTAL PAGINATION
    =================================== */
 .vertical-pagination-wrapper {
   display: flex;
@@ -503,15 +503,16 @@ select.form-control {
 
 .vertical-pagination {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-  border-radius: 18px;
-  padding: 8px 6px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  border-radius: 14px;
+  padding: 6px 8px;
   user-select: none;
   margin: 0 auto;
 }
