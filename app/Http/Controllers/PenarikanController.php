@@ -13,6 +13,18 @@ class PenarikanController extends Controller
     {
         $query = Penarikan::with('nasabah');
 
+        if ($request->filled('q')) {
+            $search = trim($request->q);
+            $query->where(function ($q) use ($search) {
+                $q->where('kode', 'like', "%{$search}%")
+                    ->orWhereHas('nasabah', function ($qn) use ($search) {
+                        $qn->where('nama', 'like', "%{$search}%")
+                            ->orWhere('kode', 'like', "%{$search}%")
+                            ->orWhere('nomor_kartu', 'like', "%{$search}%");
+                    });
+            });
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -25,7 +37,7 @@ class PenarikanController extends Controller
             $query->whereDate('tanggal', '<=', $request->sampai);
         }
 
-        $penarikan = $query->latest('id')->paginate(20)->withQueryString();
+        $penarikan = $query->latest('tanggal')->latest('id')->paginate(20)->withQueryString();
 
         $stats = [
             'bulan_ini' => Penarikan::selesai()->bulanIni()->count(),
@@ -63,8 +75,18 @@ class PenarikanController extends Controller
                 return;
             }
 
-            $lastNo = (int) (Penarikan::selectRaw('MAX(CAST(SUBSTRING(kode, 3) AS UNSIGNED)) as maks')->value('maks') ?? 0);
+            $codes = Penarikan::withoutGlobalScopes()
+                ->where('kode', 'like', 'WD%')
+                ->pluck('kode');
+            $lastNo = 0;
+            foreach ($codes as $code) {
+                $num = substr((string) $code, 2);
+                if (is_numeric($num)) {
+                    $lastNo = max($lastNo, (int) $num);
+                }
+            }
             $kode = 'WD' . str_pad((string)($lastNo + 1), 3, '0', STR_PAD_LEFT);
+            $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
 
             Penarikan::create([
                 'kode' => $kode,
@@ -74,6 +96,7 @@ class PenarikanController extends Controller
                 'catatan' => $request->catatan,
                 'tanggal' => $request->tanggal,
                 'status' => 'Selesai',
+                'is_dummy' => $isDummy,
             ]);
 
             $nasabah->decrement('saldo', $request->jumlah);
@@ -101,17 +124,18 @@ class PenarikanController extends Controller
         $error = null;
 
         DB::transaction(function () use ($penarikan, $request, &$error) {
+            $nasabah = Nasabah::lockForUpdate()->findOrFail($penarikan->nasabah_id);
             $oldStatus = $penarikan->status;
             $newStatus = $request->status;
 
             if ($oldStatus === 'Selesai' && $newStatus !== 'Selesai') {
-                $penarikan->nasabah->increment('saldo', $penarikan->jumlah);
+                $nasabah->increment('saldo', $penarikan->jumlah);
             } elseif ($oldStatus !== 'Selesai' && $newStatus === 'Selesai') {
-                if ($penarikan->nasabah->saldo < $penarikan->jumlah) {
+                if ((float) $nasabah->saldo < (float) $penarikan->jumlah) {
                     $error = 'Saldo tidak mencukupi untuk menyelesaikan penarikan';
                     return;
                 }
-                $penarikan->nasabah->decrement('saldo', $penarikan->jumlah);
+                $nasabah->decrement('saldo', $penarikan->jumlah);
             }
 
             $penarikan->update(['status' => $newStatus]);

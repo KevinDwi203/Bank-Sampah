@@ -71,10 +71,14 @@ class AuthController extends Controller
         }
         $user->save();
 
-        // Untuk akun Nasabah, nomor telepon juga disamakan dengan data nasabah
-        // agar terlihat di menu Data Nasabah (hanya data milik akun ini).
-        if ($user->isNasabah() && $user->nasabah && $request->filled('telepon')) {
-            $user->nasabah->update(['telepon' => $request->telepon]);
+        // Untuk akun Nasabah, nama & nomor telepon disamakan dengan data nasabah
+        // agar tetap sinkron di menu Data Nasabah dan Akun Saya.
+        if ($user->isNasabah() && $user->nasabah) {
+            $syncData = ['nama' => $user->nama];
+            if ($request->filled('telepon')) {
+                $syncData['telepon'] = $request->telepon;
+            }
+            $user->nasabah->update($syncData);
         }
 
         return back()->with('success', 'Profil berhasil diperbarui');

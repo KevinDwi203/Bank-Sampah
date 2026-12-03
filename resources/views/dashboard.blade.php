@@ -47,9 +47,10 @@
         <div class="card">
             <div class="card-header">
                 <div class="card-title"><span>📊</span> Grafik Setoran Bulanan</div>
-                <select class="form-control" style="width:auto; padding:6px 12px; font-size:12px;" id="chartYear">
-                    <option value="{{ now()->year }}">{{ now()->year }}</option>
-                    <option value="{{ (int)now()->year - 1 }}">{{ (int)now()->year - 1 }}</option>
+                <select class="form-control" style="width:auto; padding:6px 12px; font-size:12px;" id="chartYear" onchange="window.location.href='{{ route('dashboard') }}?tahun=' + this.value">
+                    @foreach ($years as $y)
+                        <option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="chart-container chart-axis" id="barChart">

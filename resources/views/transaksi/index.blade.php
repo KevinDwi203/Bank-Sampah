@@ -205,7 +205,13 @@
                                     <!-- Aksi -->
                                     <td class="text-center cell-aksi">
                                         <div style="display: inline-flex; align-items: center; gap: 4px;">
-                                            <button type="button" class="btn-icon-sm" onclick='showMatrixDetail(@json($row["items"]), @json($row["nasabah"]->nama ?? "Nasabah"), @json($table["formatted_date"]), @json($row["kartu"]))' title="Lihat Rincian Setoran">
+                                            <button type="button" class="btn-icon-sm"
+                                                data-items='@json($row["items"], JSON_HEX_APOS | JSON_HEX_QUOT)'
+                                                data-nama='@json($row["nasabah"]->nama ?? "Nasabah", JSON_HEX_APOS | JSON_HEX_QUOT)'
+                                                data-tanggal='@json($table["formatted_date"], JSON_HEX_APOS | JSON_HEX_QUOT)'
+                                                data-kartu='@json($row["kartu"], JSON_HEX_APOS | JSON_HEX_QUOT)'
+                                                onclick="openMatrixDetailFromBtn(this)"
+                                                title="Lihat Rincian Setoran">
                                                 👁️
                                             </button>
 
@@ -554,6 +560,20 @@
 
 @push('scripts')
 <script>
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+    }
+
+    function openMatrixDetailFromBtn(btn) {
+        const items = JSON.parse(btn.getAttribute('data-items') || '[]');
+        const nama = JSON.parse(btn.getAttribute('data-nama') || '"Nasabah"');
+        const tanggal = JSON.parse(btn.getAttribute('data-tanggal') || '"-"');
+        const kartu = JSON.parse(btn.getAttribute('data-kartu') || '"-"');
+        showMatrixDetail(items, nama, tanggal, kartu);
+    }
+
     function showMatrixDetail(items, nasabahNama, tanggalStr, noKartu) {
         document.getElementById('modalNasabahNama').textContent = nasabahNama || 'Nasabah';
         document.getElementById('modalNasabahKartu').textContent = 'No. Kartu: ' + (noKartu || '-');
@@ -585,8 +605,8 @@
                 tr.style.borderBottom = '1px solid #e2e8f0';
                 tr.innerHTML = `
                     <td style="padding: 8px 12px;">
-                        <span style="margin-right: 6px;">${it.ikon || '♻️'}</span>
-                        <strong>${it.nama_jenis || 'Lainnya'}</strong>
+                        <span style="margin-right: 6px;">${escapeHtml(it.ikon || '♻️')}</span>
+                        <strong>${escapeHtml(it.nama_jenis || 'Lainnya')}</strong>
                     </td>
                     <td style="padding: 8px 12px; text-align: right; font-weight: 600;">
                         ${berat.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

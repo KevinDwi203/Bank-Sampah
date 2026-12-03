@@ -29,7 +29,7 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchPenarikan" placeholder="Cari nama nasabah atau kode..." value="{{ request('q') }}" oninput="applyFilterPenarikan()">
+                <input type="text" id="searchPenarikan" placeholder="Cari nama nasabah atau kode..." value="{{ request('q') }}" oninput="scheduleFilterPenarikan()" onkeydown="if(event.key==='Enter'){applyFilterPenarikan()}">
             </div>
             <select class="form-control" style="width:auto; padding:8px 12px; font-size:13px;" id="filterStatus" onchange="applyFilterPenarikan()">
                 <option value="">Semua Status</option>
@@ -104,13 +104,18 @@
 
 @push('scripts')
 <script>
+    let penarikanSearchTimer;
+    function scheduleFilterPenarikan() {
+        clearTimeout(penarikanSearchTimer);
+        penarikanSearchTimer = setTimeout(applyFilterPenarikan, 450);
+    }
     function applyFilterPenarikan() {
-        const q = document.getElementById('searchPenarikan').value;
+        const q = document.getElementById('searchPenarikan').value.trim();
         const status = document.getElementById('filterStatus').value;
         const params = new URLSearchParams();
         if (q) params.set('q', q);
         if (status) params.set('status', status);
-        window.location.href = '{{ route('penarikan.index') }}?' + params.toString();
+        window.location.href = '{{ route('penarikan.index') }}' + (params.toString() ? '?' + params.toString() : '');
     }
 </script>
 @endpush

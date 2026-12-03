@@ -6,21 +6,36 @@ use App\Models\Nasabah;
 use App\Models\Transaksi;
 use App\Models\Penarikan;
 use App\Models\JenisSampah;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         Nasabah::perbaruiStatusJikaPerlu();
+        $tahun = (int) $request->get('tahun', now()->year);
         $stats = $this->getDashboardStats();
-        $grafikBulanan = $this->getGrafikBulanan();
+        $grafikBulanan = $this->getGrafikBulanan($tahun);
         $komposisiJenis = $this->getKomposisiJenis();
+
+        $years = Transaksi::selesai()
+            ->pluck('tanggal')
+            ->filter()
+            ->map(fn($d) => (int) $d->format('Y'))
+            ->push(now()->year)
+            ->push(now()->year - 1)
+            ->push($tahun)
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         return view('dashboard', compact(
             'stats',
             'grafikBulanan',
-            'komposisiJenis'
+            'komposisiJenis',
+            'tahun',
+            'years'
         ));
     }
 
@@ -52,21 +67,25 @@ class DashboardController extends Controller
         ];
     }
 
-    protected function getGrafikBulanan(): array
+    protected function getGrafikBulanan(int $tahun): array
     {
-        $data = Transaksi::selesai()
-            ->whereYear('tanggal', now()->year)
-            ->selectRaw('MONTH(tanggal) as bulan, COALESCE(SUM(berat_kg), 0) as kg')
-            ->groupBy('bulan')
-            ->orderBy('bulan')
-            ->get()
-            ->keyBy('bulan');
+        $rows = Transaksi::selesai()
+            ->whereYear('tanggal', $tahun)
+            ->get(['tanggal', 'berat_kg']);
+
+        $kgPerBulan = array_fill(1, 12, 0.0);
+        foreach ($rows as $row) {
+            if ($row->tanggal) {
+                $bulan = (int) $row->tanggal->format('n');
+                $kgPerBulan[$bulan] += (float) $row->berat_kg;
+            }
+        }
 
         $result = [];
         for ($i = 1; $i <= 12; $i++) {
             $result[] = [
                 'bulan' => str_pad((string)$i, 2, '0', STR_PAD_LEFT),
-                'kg' => $data[$i]->kg ?? 0,
+                'kg' => round($kgPerBulan[$i], 2),
             ];
         }
         return $result;

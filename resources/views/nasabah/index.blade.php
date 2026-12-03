@@ -40,7 +40,7 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchNasabah" placeholder="Cari nama, No. Kartu, atau nomor telepon..." value="{{ request('q') }}" oninput="applyFilterNasabah()">
+                <input type="text" id="searchNasabah" placeholder="Cari nama, No. Kartu, atau nomor telepon..." value="{{ request('q') }}" oninput="scheduleFilterNasabah()" onkeydown="if(event.key==='Enter'){applyFilterNasabah()}">
             </div>
             <a href="{{ route('nasabah.create') }}" class="btn btn-primary">＋ Tambah</a>
         </div>
@@ -105,13 +105,18 @@
 
 @push('scripts')
 <script>
+    let nasabahSearchTimer;
+    function scheduleFilterNasabah() {
+        clearTimeout(nasabahSearchTimer);
+        nasabahSearchTimer = setTimeout(applyFilterNasabah, 450);
+    }
     function applyFilterNasabah() {
-        const q = document.getElementById('searchNasabah').value;
+        const q = document.getElementById('searchNasabah').value.trim();
         const status = document.getElementById('filterStatusNasabah').value;
         const params = new URLSearchParams();
         if (q) params.set('q', q);
         if (status) params.set('status', status);
-        window.location.href = '{{ route('nasabah.index') }}?' + params.toString();
+        window.location.href = '{{ route('nasabah.index') }}' + (params.toString() ? '?' + params.toString() : '');
     }
 </script>
 @endpush

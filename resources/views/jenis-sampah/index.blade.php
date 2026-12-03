@@ -13,8 +13,13 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchJenis" placeholder="Cari nama jenis sampah (Enter)..." value="{{ request('q') }}" onkeydown="if(event.key==='Enter'){applyFilterJenis()}">
+                <input type="text" id="searchJenis" placeholder="Cari nama atau kode jenis sampah..." value="{{ request('q') }}" onkeydown="if(event.key==='Enter'){applyFilterJenis()}">
             </div>
+            <select class="form-control" style="width:auto; padding:8px 12px; font-size:13px;" id="filterStatusJenis" onchange="applyFilterJenis()">
+                <option value="">Semua Status</option>
+                <option value="aktif" {{ request('status') === 'aktif' ? 'selected' : '' }}>Aktif</option>
+                <option value="nonaktif" {{ request('status') === 'nonaktif' ? 'selected' : '' }}>Tidak Aktif</option>
+            </select>
         </div>
 
         <div class="table-wrapper">
@@ -25,6 +30,7 @@
                         <th>Ikon</th>
                         <th>Nama</th>
                         <th>Harga Warga/kg</th>
+                        <th>Status</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -36,6 +42,11 @@
                             <td>{{ $j->nama }}</td>
                             <td><strong>{{ formatRupiah($j->harga_warga_kg) }}</strong></td>
                             <td>
+                                <span class="badge-status {{ $j->aktif ? 'success' : 'danger' }}">
+                                    ● {{ $j->aktif ? 'Aktif' : 'Tidak Aktif' }}
+                                </span>
+                            </td>
+                            <td>
                                 <a href="{{ route('jenis-sampah.edit', $j) }}" class="btn-icon" title="Edit">✏️</a>
                                 <form action="{{ route('jenis-sampah.destroy', $j) }}" method="POST" style="display:inline; margin-left:8px;" onsubmit="return confirm(@js($j->transaksi()->exists() ? 'Jenis ini memiliki transaksi. Status akan diubah jadi tidak aktif.' : 'Hapus jenis sampah ini?'))">
                                     @csrf @method('DELETE')
@@ -45,7 +56,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align:center; padding:40px; color:var(--text-muted);">Tidak ada data jenis sampah</td>
+                            <td colspan="6" style="text-align:center; padding:40px; color:var(--text-muted);">Tidak ada data jenis sampah</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -64,10 +75,12 @@
 @push('scripts')
 <script>
     function applyFilterJenis() {
-        const q = document.getElementById('searchJenis').value;
+        const q = document.getElementById('searchJenis').value.trim();
+        const status = document.getElementById('filterStatusJenis').value;
         const params = new URLSearchParams();
         if (q) params.set('q', q);
-        window.location.href = '{{ route('jenis-sampah.index') }}?' + params.toString();
+        if (status) params.set('status', status);
+        window.location.href = '{{ route('jenis-sampah.index') }}' + (params.toString() ? '?' + params.toString() : '');
     }
 </script>
 @endpush

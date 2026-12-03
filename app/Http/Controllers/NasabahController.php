@@ -18,10 +18,11 @@ class NasabahController extends Controller
         $query = Nasabah::query();
 
         if ($request->filled('q')) {
-            $search = $request->q;
+            $search = trim($request->q);
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                     ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('nomor_kartu', 'like', "%{$search}%")
                     ->orWhere('telepon', 'like', "%{$search}%");
             });
         }
@@ -140,7 +141,7 @@ class NasabahController extends Controller
             'nama' => $request->nama,
             'telepon' => $request->telepon,
             'alamat' => $request->alamat,
-            'saldo' => $request->saldo,
+            'saldo' => $request->filled('saldo') ? $request->saldo : $nasabah->saldo,
             'status' => $request->status,
         ]);
 
@@ -226,33 +227,47 @@ class NasabahController extends Controller
         $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
         $prefix = $isDummy ? 'NK.TEST-' : 'NK.';
 
-        $last = Nasabah::withoutGlobalScopes()
+        $codes = Nasabah::withoutGlobalScopes()
             ->where('kode', 'like', $prefix . '%')
-            ->orderByRaw('CAST(REPLACE(kode, "' . $prefix . '", "") AS UNSIGNED) DESC')
-            ->first();
+            ->pluck('kode');
 
-        $nextNumber = $last ? (int)str_replace($prefix, '', $last->kode) + 1 : 1;
-        return $prefix . str_pad((string)$nextNumber, 3, '0', STR_PAD_LEFT);
+        $max = 0;
+        $len = strlen($prefix);
+        foreach ($codes as $code) {
+            $num = substr((string) $code, $len);
+            if (is_numeric($num)) {
+                $max = max($max, (int) $num);
+            }
+        }
+
+        return $prefix . str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
     }
 
     protected function generateNomorKartu(bool $isDummy): string
     {
         if ($isDummy) {
-            $last = Nasabah::withoutGlobalScopes()
+            $cards = Nasabah::withoutGlobalScopes()
                 ->where('nomor_kartu', 'like', 'TEST%')
-                ->orderByRaw('CAST(REPLACE(nomor_kartu, "TEST", "") AS UNSIGNED) DESC')
-                ->first();
-            $next = $last ? (int)str_replace('TEST', '', $last->nomor_kartu) + 1 : 1;
-            return 'TEST' . str_pad((string)$next, 2, '0', STR_PAD_LEFT);
+                ->pluck('nomor_kartu');
+            $max = 0;
+            foreach ($cards as $c) {
+                $num = substr((string) $c, 4);
+                if (is_numeric($num)) {
+                    $max = max($max, (int) $num);
+                }
+            }
+            return 'TEST' . str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT);
         }
 
-        $last = Nasabah::withoutGlobalScopes()
-            ->whereRaw('nomor_kartu REGEXP "^[0-9]+$"')
-            ->orderByRaw('CAST(nomor_kartu AS UNSIGNED) DESC')
-            ->first();
+        $cards = Nasabah::withoutGlobalScopes()->pluck('nomor_kartu');
+        $max = 0;
+        foreach ($cards as $c) {
+            if (is_string($c) && ctype_digit($c)) {
+                $max = max($max, (int) $c);
+            }
+        }
 
-        $next = $last ? (int)$last->nomor_kartu + 1 : 1;
-        return str_pad((string)$next, 2, '0', STR_PAD_LEFT);
+        return str_pad((string) ($max + 1), 2, '0', STR_PAD_LEFT);
     }
 
     protected function generateNasabahUsername(bool $isDummy, string $nomorKartu): string

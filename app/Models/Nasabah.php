@@ -71,9 +71,12 @@ class Nasabah extends Model
             $tanggalDeposit = \Carbon\Carbon::parse($lastDeposit->tanggal)->startOfDay();
             $batasAktif = now()->subMonth()->startOfDay();
             $this->status = $tanggalDeposit->greaterThanOrEqualTo($batasAktif) ? 'Aktif' : 'Tidak Aktif';
-        } else {
+        } elseif ($this->last_deposit_at !== null) {
+            // Setoran terakhir dihapus atau dibatalkan
             $this->status = 'Tidak Aktif';
             $this->last_deposit_at = null;
+        } elseif ($this->created_at && $this->created_at->lt(now()->subMonth())) {
+            $this->status = 'Tidak Aktif';
         }
         $this->save();
     }

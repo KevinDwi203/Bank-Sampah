@@ -43,11 +43,16 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+        abort_if((bool) $user->is_dummy !== $isDummy, 403, 'Akses ditolak.');
         return view('users.edit', compact('user'));
     }
 
     public function update(Request $request, User $user)
     {
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+        abort_if((bool) $user->is_dummy !== $isDummy, 403, 'Akses ditolak.');
+
         $request->validate([
             'username' => 'required|string|max:255|unique:users,username,' . $user->id,
             'nama' => 'required|string|max:255',
@@ -74,11 +79,18 @@ class UserController extends Controller
 
         $user->update($data);
 
+        if ($user->nasabah_id && $user->nasabah) {
+            $user->nasabah->update(['nama' => $user->nama]);
+        }
+
         return redirect()->route('users.index')->with('success', 'User berhasil diperbarui');
     }
 
     public function destroy(User $user)
     {
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+        abort_if((bool) $user->is_dummy !== $isDummy, 403, 'Akses ditolak.');
+
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Akun yang sedang digunakan tidak dapat dihapus');
         }

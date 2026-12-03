@@ -87,7 +87,11 @@ class TransaksiController extends Controller
             // Ambil seluruh transaksi untuk tanggal-tanggal di halaman ini sesuai filter
             $transaksis = (clone $baseQuery)
                 ->with(['nasabah', 'jenisSampah'])
-                ->whereIn('tanggal', $currentDates)
+                ->where(function ($q) use ($currentDates) {
+                    foreach ($currentDates as $d) {
+                        $q->orWhereDate('tanggal', $d);
+                    }
+                })
                 ->orderBy('nasabah_id')
                 ->get();
 
@@ -268,10 +272,21 @@ class TransaksiController extends Controller
             })
             ->values();
 
+        $hasLainnyaAny = $request->filled('lainnya.jenis')
+            || (float) ($request->input('lainnya.berat_kg') ?? 0) > 0;
+
         $hasLainnya = $request->filled('lainnya.jenis')
             && $request->filled('lainnya.berat_kg')
             && $request->filled('lainnya.harga_kg')
             && (float) $request->input('lainnya.berat_kg') > 0;
+
+        if ($hasLainnyaAny && !$hasLainnya) {
+            return back()
+                ->withErrors([
+                    'lainnya' => 'Untuk jenis sampah lainnya, isi nama jenis, berat (> 0), dan harga/kg secara lengkap.'
+                ])
+                ->withInput();
+        }
 
         if ($validItems->isEmpty() && !$hasLainnya) {
             return back()
@@ -281,7 +296,9 @@ class TransaksiController extends Controller
                 ->withInput();
         }
 
-        DB::transaction(function () use ($request, $validItems, $hasLainnya) {
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+
+        DB::transaction(function () use ($request, $validItems, $hasLainnya, $isDummy) {
             $nasabah = Nasabah::lockForUpdate()->findOrFail($request->nasabah_id);
 
             $totalSaldo = 0;
@@ -313,6 +330,7 @@ class TransaksiController extends Controller
                     'catatan' => $request->catatan,
                     'tanggal' => $request->tanggal,
                     'status' => 'Selesai',
+                    'is_dummy' => $isDummy,
                 ]);
 
                 $totalSaldo += $total;
@@ -368,6 +386,7 @@ class TransaksiController extends Controller
                     'catatan' => $request->catatan,
                     'tanggal' => $request->tanggal,
                     'status' => 'Selesai',
+                    'is_dummy' => $isDummy,
                 ]);
 
                 $totalSaldo += $total;
@@ -385,15 +404,23 @@ class TransaksiController extends Controller
     }
 
     /**
-     * Nomor urut terakhir dari kode TRxxx.
+     * Nomor urut terakhir dari kode TRxxx (lintas dummy & non-dummy agar kode unik tidak bentrok).
      */
     protected function lastSequence(): int
     {
-        return (int) (
-            Transaksi::where('kode', 'like', 'TR%')
-                ->selectRaw('MAX(CAST(SUBSTRING(kode, 3) AS UNSIGNED)) as maks')
-                ->value('maks') ?? 0
-        );
+        $codes = Transaksi::withoutGlobalScopes()
+            ->where('kode', 'like', 'TR%')
+            ->pluck('kode');
+
+        $max = 0;
+        foreach ($codes as $code) {
+            $num = substr((string) $code, 2);
+            if (is_numeric($num)) {
+                $max = max($max, (int) $num);
+            }
+        }
+
+        return $max;
     }
 
     public function show(Transaksi $transaksi)
@@ -410,19 +437,21 @@ class TransaksiController extends Controller
         ]);
 
         DB::transaction(function () use ($transaksi, $request) {
+            $nasabah = Nasabah::lockForUpdate()->findOrFail($transaksi->nasabah_id);
             $oldStatus = $transaksi->status;
             $newStatus = $request->status;
 
             $transaksi->update(['status' => $newStatus]);
 
             if ($oldStatus === 'Selesai' && $newStatus !== 'Selesai') {
-                $transaksi->nasabah->decrement('saldo', $transaksi->total);
-                $transaksi->nasabah->decrement('poin', $transaksi->poin_dapat);
-                $transaksi->nasabah->updateStatusOtomatis();
+                $nasabah->saldo = max(0, (float) $nasabah->saldo - (float) $transaksi->total);
+                $nasabah->poin = max(0, (int) $nasabah->poin - (int) $transaksi->poin_dapat);
+                $nasabah->save();
+                $nasabah->updateStatusOtomatis();
             } elseif ($oldStatus !== 'Selesai' && $newStatus === 'Selesai') {
-                $transaksi->nasabah->increment('saldo', $transaksi->total);
-                $transaksi->nasabah->increment('poin', $transaksi->poin_dapat);
-                $transaksi->nasabah->updateStatusOtomatis();
+                $nasabah->increment('saldo', $transaksi->total);
+                $nasabah->increment('poin', $transaksi->poin_dapat);
+                $nasabah->updateStatusOtomatis();
             }
         });
 
@@ -432,13 +461,19 @@ class TransaksiController extends Controller
     public function destroy(Transaksi $transaksi)
     {
         DB::transaction(function () use ($transaksi) {
-            if ($transaksi->status === 'Selesai') {
-                $transaksi->nasabah->decrement('saldo', $transaksi->total);
-                $transaksi->nasabah->decrement('poin', $transaksi->poin_dapat);
-                $transaksi->nasabah->updateStatusOtomatis();
-            }
+            $nasabah = Nasabah::lockForUpdate()->findOrFail($transaksi->nasabah_id);
+            $wasSelesai = $transaksi->status === 'Selesai';
+            $total = (float) $transaksi->total;
+            $poin = (int) $transaksi->poin_dapat;
 
             $transaksi->delete();
+
+            if ($wasSelesai) {
+                $nasabah->saldo = max(0, (float) $nasabah->saldo - $total);
+                $nasabah->poin = max(0, (int) $nasabah->poin - $poin);
+                $nasabah->save();
+                $nasabah->updateStatusOtomatis();
+            }
         });
 
         return back()->with('success', 'Transaksi dihapus');
@@ -453,18 +488,22 @@ class TransaksiController extends Controller
 
         DB::transaction(function () use ($request) {
             $transaksis = Transaksi::whereIn('id', $request->ids)->get();
+            $nasabahIds = $transaksis->pluck('nasabah_id')->unique()->filter();
+            $nasabahs = Nasabah::lockForUpdate()->whereIn('id', $nasabahIds)->get()->keyBy('id');
 
             foreach ($transaksis as $tr) {
-                if ($tr->status === 'Selesai') {
-                    $tr->nasabah->decrement('saldo', $tr->total);
-                    $tr->nasabah->decrement('poin', $tr->poin_dapat);
+                if ($tr->status === 'Selesai' && isset($nasabahs[$tr->nasabah_id])) {
+                    $n = $nasabahs[$tr->nasabah_id];
+                    $n->saldo = max(0, (float) $n->saldo - (float) $tr->total);
+                    $n->poin = max(0, (int) $n->poin - (int) $tr->poin_dapat);
                 }
             }
 
             Transaksi::whereIn('id', $request->ids)->delete();
 
-            foreach ($transaksis as $tr) {
-                $tr->nasabah->updateStatusOtomatis();
+            foreach ($nasabahs as $n) {
+                $n->save();
+                $n->updateStatusOtomatis();
             }
         });
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JenisSampah;
+use App\Models\LaporanItem;
 use Illuminate\Http\Request;
 
 class JenisSampahController extends Controller
@@ -10,9 +11,14 @@ class JenisSampahController extends Controller
     public function index(Request $request)
     {
         $jenisSampah = JenisSampah::query()
-            ->where('aktif', true)
-            ->when($request->filled('q'), fn($q) => $q->where('nama', 'like', '%' . $request->q . '%'))
-            ->orderBy('kategori')->orderBy('nama')
+            ->when($request->filled('status'), fn($q) => $q->where('aktif', $request->status === 'aktif'))
+            ->when($request->filled('q'), fn($q) => $q->where(function ($sub) use ($request) {
+                $s = trim($request->q);
+                $sub->where('nama', 'like', "%{$s}%")->orWhere('kode', 'like', "%{$s}%");
+            }))
+            ->orderByDesc('aktif')
+            ->orderBy('kategori')
+            ->orderBy('nama')
             ->paginate(20)->withQueryString();
         return view('jenis-sampah.index', compact('jenisSampah'));
     }
@@ -65,9 +71,9 @@ class JenisSampahController extends Controller
 
     public function destroy(JenisSampah $jenisSampah)
     {
-        if ($jenisSampah->transaksi()->exists()) {
+        if ($jenisSampah->transaksi()->exists() || LaporanItem::where('jenis_id', $jenisSampah->id)->exists()) {
             $jenisSampah->update(['aktif' => false]);
-            return back()->with('warning', 'Jenis sampah memiliki transaksi. Status diubah menjadi tidak aktif.');
+            return back()->with('warning', 'Jenis sampah memiliki riwayat transaksi atau laporan. Status diubah menjadi tidak aktif.');
         }
 
         $jenisSampah->delete();

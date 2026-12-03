@@ -78,53 +78,7 @@ class LaporanController extends Controller
             'lainnya' => 'nullable|array',
         ]);
 
-        $itemsToSave = [];
-        $totalBerat = 0;
-        $totalNilai = 0;
-
-        // Proses jenis sampah dari grid/katalog
-        if ($request->filled('items') && is_array($request->items)) {
-            foreach ($request->items as $jenisId => $itemData) {
-                $berat = (float) ($itemData['berat_kg'] ?? 0);
-                if ($berat > 0) {
-                    $jenis = JenisSampah::find($jenisId);
-                    $harga = isset($itemData['harga_kg']) && is_numeric($itemData['harga_kg']) && (float)$itemData['harga_kg'] > 0
-                        ? (float) $itemData['harga_kg']
-                        : ($jenis?->harga_asli_kg ?? 0);
-                    $subtotal = $berat * $harga;
-
-                    $itemsToSave[] = [
-                        'jenis_id' => $jenisId,
-                        'nama_jenis' => $jenis ? $jenis->nama : 'Sampah #' . $jenisId,
-                        'berat_kg' => $berat,
-                        'harga_kg' => $harga,
-                        'subtotal' => $subtotal,
-                    ];
-
-                    $totalBerat += $berat;
-                    $totalNilai += $subtotal;
-                }
-            }
-        }
-
-        // Proses jenis sampah tambahan (Lainnya)
-        if ($request->filled('lainnya.jenis') && (float) ($request->input('lainnya.berat_kg') ?? 0) > 0) {
-            $namaLainnya = trim($request->input('lainnya.jenis'));
-            $beratLainnya = (float) $request->input('lainnya.berat_kg');
-            $hargaLainnya = (float) ($request->input('lainnya.harga_kg') ?? 0);
-            $subtotalLainnya = $beratLainnya * $hargaLainnya;
-
-            $itemsToSave[] = [
-                'jenis_id' => null,
-                'nama_jenis' => $namaLainnya,
-                'berat_kg' => $beratLainnya,
-                'harga_kg' => $hargaLainnya,
-                'subtotal' => $subtotalLainnya,
-            ];
-
-            $totalBerat += $beratLainnya;
-            $totalNilai += $subtotalLainnya;
-        }
+        [$itemsToSave, $totalBerat, $totalNilai] = $this->extractLaporanItems($request);
 
         if (empty($itemsToSave)) {
             return back()->withInput()->with('error', 'Silakan masukkan minimal 1 jenis sampah dengan berat lebih dari 0 kg.');
@@ -165,7 +119,12 @@ class LaporanController extends Controller
     public function edit(Laporan $laporan)
     {
         $laporan->load('items');
-        $jenisSampah = JenisSampah::aktif()->orderBy('kategori')->orderBy('nama')->get();
+        $usedIds = $laporan->items->pluck('jenis_id')->filter()->all();
+        $jenisSampah = JenisSampah::where('aktif', true)
+            ->when(!empty($usedIds), fn($q) => $q->orWhereIn('id', $usedIds))
+            ->orderBy('kategori')
+            ->orderBy('nama')
+            ->get();
         $existingItems = $laporan->items->keyBy('jenis_id');
         $lainnyaItem = $laporan->items->whereNull('jenis_id')->first();
 
@@ -182,51 +141,7 @@ class LaporanController extends Controller
             'lainnya' => 'nullable|array',
         ]);
 
-        $itemsToSave = [];
-        $totalBerat = 0;
-        $totalNilai = 0;
-
-        if ($request->filled('items') && is_array($request->items)) {
-            foreach ($request->items as $jenisId => $itemData) {
-                $berat = (float) ($itemData['berat_kg'] ?? 0);
-                if ($berat > 0) {
-                    $jenis = JenisSampah::find($jenisId);
-                    $harga = isset($itemData['harga_kg']) && is_numeric($itemData['harga_kg']) && (float)$itemData['harga_kg'] > 0
-                        ? (float) $itemData['harga_kg']
-                        : ($jenis?->harga_asli_kg ?? 0);
-                    $subtotal = $berat * $harga;
-
-                    $itemsToSave[] = [
-                        'jenis_id' => $jenisId,
-                        'nama_jenis' => $jenis ? $jenis->nama : 'Sampah #' . $jenisId,
-                        'berat_kg' => $berat,
-                        'harga_kg' => $harga,
-                        'subtotal' => $subtotal,
-                    ];
-
-                    $totalBerat += $berat;
-                    $totalNilai += $subtotal;
-                }
-            }
-        }
-
-        if ($request->filled('lainnya.jenis') && (float) ($request->input('lainnya.berat_kg') ?? 0) > 0) {
-            $namaLainnya = trim($request->input('lainnya.jenis'));
-            $beratLainnya = (float) $request->input('lainnya.berat_kg');
-            $hargaLainnya = (float) ($request->input('lainnya.harga_kg') ?? 0);
-            $subtotalLainnya = $beratLainnya * $hargaLainnya;
-
-            $itemsToSave[] = [
-                'jenis_id' => null,
-                'nama_jenis' => $namaLainnya,
-                'berat_kg' => $beratLainnya,
-                'harga_kg' => $hargaLainnya,
-                'subtotal' => $subtotalLainnya,
-            ];
-
-            $totalBerat += $beratLainnya;
-            $totalNilai += $subtotalLainnya;
-        }
+        [$itemsToSave, $totalBerat, $totalNilai] = $this->extractLaporanItems($request);
 
         if (empty($itemsToSave)) {
             return back()->withInput()->with('error', 'Silakan masukkan minimal 1 jenis sampah dengan berat lebih dari 0 kg.');
@@ -252,6 +167,57 @@ class LaporanController extends Controller
             'bulan' => date('n', strtotime($request->tanggal)),
             'tahun' => date('Y', strtotime($request->tanggal)),
         ])->with('success', "Laporan {$laporan->kode} berhasil diperbarui!");
+    }
+
+    protected function extractLaporanItems(Request $request): array
+    {
+        $itemsToSave = [];
+        $totalBerat = 0.0;
+        $totalNilai = 0.0;
+
+        if ($request->filled('items') && is_array($request->items)) {
+            foreach ($request->items as $jenisId => $itemData) {
+                $berat = (float) ($itemData['berat_kg'] ?? 0);
+                if ($berat > 0) {
+                    $jenis = JenisSampah::find($jenisId);
+                    $harga = isset($itemData['harga_kg']) && is_numeric($itemData['harga_kg']) && (float) $itemData['harga_kg'] > 0
+                        ? (float) $itemData['harga_kg']
+                        : (float) ($jenis?->harga_asli_kg ?? 0);
+                    $subtotal = $berat * $harga;
+
+                    $itemsToSave[] = [
+                        'jenis_id' => $jenis?->id,
+                        'nama_jenis' => $jenis ? $jenis->nama : 'Sampah #' . $jenisId,
+                        'berat_kg' => $berat,
+                        'harga_kg' => $harga,
+                        'subtotal' => $subtotal,
+                    ];
+
+                    $totalBerat += $berat;
+                    $totalNilai += $subtotal;
+                }
+            }
+        }
+
+        if ($request->filled('lainnya.jenis') && (float) ($request->input('lainnya.berat_kg') ?? 0) > 0) {
+            $namaLainnya = trim((string) $request->input('lainnya.jenis'));
+            $beratLainnya = (float) $request->input('lainnya.berat_kg');
+            $hargaLainnya = (float) ($request->input('lainnya.harga_kg') ?? 0);
+            $subtotalLainnya = $beratLainnya * $hargaLainnya;
+
+            $itemsToSave[] = [
+                'jenis_id' => null,
+                'nama_jenis' => $namaLainnya,
+                'berat_kg' => $beratLainnya,
+                'harga_kg' => $hargaLainnya,
+                'subtotal' => $subtotalLainnya,
+            ];
+
+            $totalBerat += $beratLainnya;
+            $totalNilai += $subtotalLainnya;
+        }
+
+        return [$itemsToSave, $totalBerat, $totalNilai];
     }
 
     public function destroy(Laporan $laporan)
@@ -353,7 +319,7 @@ class LaporanController extends Controller
         // 2. Ambil data laporan manual jika sumber 'laporan' atau 'semua'
         $laporanItems = collect();
         if (in_array($sumber, ['laporan', 'semua'])) {
-            $laporanItems = LaporanItem::with('laporan')
+            $laporanItems = LaporanItem::with(['laporan', 'jenisSampah'])
                 ->whereHas('laporan', function ($q) use ($tahun) {
                     $q->whereYear('tanggal', $tahun);
                 })
@@ -467,17 +433,15 @@ class LaporanController extends Controller
             ];
         }
 
-        // Ambil daftar tahun dari transaksi dan laporan
-        $yearsTr = Transaksi::selectRaw('YEAR(tanggal) as th')
-            ->distinct()
-            ->orderByDesc('th')
-            ->pluck('th')
+        // Ambil daftar tahun dari transaksi dan laporan sesuai scope dummy/non-dummy
+        $yearsTr = Transaksi::pluck('tanggal')
+            ->filter()
+            ->map(fn($d) => (int) $d->format('Y'))
             ->toArray();
 
-        $yearsLap = Laporan::withoutGlobalScopes()
-            ->selectRaw('YEAR(tanggal) as th')
-            ->distinct()
-            ->pluck('th')
+        $yearsLap = Laporan::pluck('tanggal')
+            ->filter()
+            ->map(fn($d) => (int) $d->format('Y'))
             ->toArray();
 
         $years = array_unique(array_filter(array_merge($yearsTr, $yearsLap)));
@@ -510,12 +474,19 @@ class LaporanController extends Controller
     protected function generateNextKode(): string
     {
         $prefix = 'LAP.' . now()->format('Ym') . '.';
-        $last = Laporan::withoutGlobalScopes()
+        $codes = Laporan::withoutGlobalScopes()
             ->where('kode', 'like', $prefix . '%')
-            ->orderByRaw('CAST(REPLACE(kode, "' . $prefix . '", "") AS UNSIGNED) DESC')
-            ->first();
+            ->pluck('kode');
 
-        $nextNumber = $last ? (int)str_replace($prefix, '', $last->kode) + 1 : 1;
-        return $prefix . str_pad((string)$nextNumber, 3, '0', STR_PAD_LEFT);
+        $max = 0;
+        $len = strlen($prefix);
+        foreach ($codes as $code) {
+            $num = substr((string) $code, $len);
+            if (is_numeric($num)) {
+                $max = max($max, (int) $num);
+            }
+        }
+
+        return $prefix . str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
     }
 }

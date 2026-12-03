@@ -19,9 +19,7 @@ php artisan package:discover --ansi || true
 if [ -n "$DB_HOST" ]; then
     echo "Menjalankan migrasi database..."
     php artisan migrate --force || true
-    echo "Mengimpor data nasabah, transaksi, dan arus kas..."
-    php artisan banksampah:import-csv database/import --force || true
-    echo "Menjalankan seeder akun pengguna..."
+    echo "Menjalankan seeder akun dan master data..."
     php artisan db:seed --force || true
 fi
 

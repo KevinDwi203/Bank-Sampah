@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Detail Tabungan')
-@section('pageTitle', 'Detail Tabungan - {{ $nasabah->nama }}')
+@section('pageTitle', 'Detail Tabungan - ' . $nasabah->nama)
 
 @section('content')
     <div class="card" style="max-width: 900px;">

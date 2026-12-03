@@ -5,15 +5,28 @@ namespace App\Http\Controllers;
 use App\Models\Nasabah;
 use App\Models\Transaksi;
 use App\Models\Penarikan;
+use Illuminate\Http\Request;
 
 class TabunganController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $nasabah = Nasabah::withSum('transaksiSelesai as total_setoran', 'total')
-            ->withSum('penarikanSelesai as total_penarikan', 'jumlah')
-            ->orderBy('nama')
-            ->paginate(20);
+        Nasabah::perbaruiStatusJikaPerlu();
+
+        $query = Nasabah::withSum('transaksiSelesai as total_setoran', 'total')
+            ->withSum('penarikanSelesai as total_penarikan', 'jumlah');
+
+        if ($request->filled('q')) {
+            $search = trim($request->q);
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('kode', 'like', "%{$search}%")
+                    ->orWhere('nomor_kartu', 'like', "%{$search}%")
+                    ->orWhere('telepon', 'like', "%{$search}%");
+            });
+        }
+
+        $nasabah = $query->orderBy('nama')->paginate(20)->withQueryString();
 
         $stats = [
             'total_saldo' => Nasabah::sum('saldo'),
@@ -28,8 +41,21 @@ class TabunganController extends Controller
 
     public function show(Nasabah $nasabah)
     {
-        $transaksi = $nasabah->transaksiSelesai()->latest('tanggal')->paginate(15);
-        $penarikan = $nasabah->penarikanSelesai()->latest('tanggal')->paginate(15);
+        $nasabah->loadSum('transaksiSelesai as total_setoran', 'total')
+            ->loadSum('penarikanSelesai as total_penarikan', 'jumlah');
+
+        $transaksi = $nasabah->transaksiSelesai()
+            ->with('jenisSampah')
+            ->latest('tanggal')
+            ->latest('id')
+            ->paginate(15, ['*'], 'transaksi_page')
+            ->withQueryString();
+
+        $penarikan = $nasabah->penarikanSelesai()
+            ->latest('tanggal')
+            ->latest('id')
+            ->paginate(15, ['*'], 'penarikan_page')
+            ->withQueryString();
 
         return view('tabungan.show', compact('nasabah', 'transaksi', 'penarikan'));
     }

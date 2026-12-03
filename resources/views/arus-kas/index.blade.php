@@ -30,7 +30,7 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchArusKas" placeholder="Cari keterangan..." oninput="applyFilterArusKas()">
+                <input type="text" id="searchArusKas" placeholder="Cari keterangan..." value="{{ request('q') }}" oninput="scheduleFilterArusKas()" onkeydown="if(event.key==='Enter'){applyFilterArusKas()}">
             </div>
             <select class="form-control" style="width:auto; padding:8px 12px; font-size:13px;" id="filterKategori" onchange="applyFilterArusKas()">
                 <option value="">Semua Kategori</option>
@@ -95,13 +95,18 @@
 
 @push('scripts')
 <script>
+    let arusKasSearchTimer;
+    function scheduleFilterArusKas() {
+        clearTimeout(arusKasSearchTimer);
+        arusKasSearchTimer = setTimeout(applyFilterArusKas, 450);
+    }
     function applyFilterArusKas() {
-        const q = document.getElementById('searchArusKas').value;
+        const q = document.getElementById('searchArusKas').value.trim();
         const kategori = document.getElementById('filterKategori').value;
         const params = new URLSearchParams();
         if (q) params.set('q', q);
         if (kategori) params.set('kategori', kategori);
-        window.location.href = '{{ route('arus-kas.index') }}?' + params.toString();
+        window.location.href = '{{ route('arus-kas.index') }}' + (params.toString() ? '?' + params.toString() : '');
     }
 </script>
 @endpush

@@ -37,7 +37,7 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchTabungan" placeholder="Cari nama atau No. Kartu..." oninput="applyFilterTabungan()">
+                <input type="text" id="searchTabungan" placeholder="Cari nama atau No. Kartu..." value="{{ request('q') }}" oninput="scheduleFilterTabungan()" onkeydown="if(event.key==='Enter'){applyFilterTabungan()}">
             </div>
         </div>
 
@@ -89,11 +89,16 @@
 
 @push('scripts')
 <script>
+    let tabunganSearchTimer;
+    function scheduleFilterTabungan() {
+        clearTimeout(tabunganSearchTimer);
+        tabunganSearchTimer = setTimeout(applyFilterTabungan, 450);
+    }
     function applyFilterTabungan() {
-        const q = document.getElementById('searchTabungan').value;
+        const q = document.getElementById('searchTabungan').value.trim();
         const params = new URLSearchParams();
         if (q) params.set('q', q);
-        window.location.href = '{{ route('tabungan.index') }}?' + params.toString();
+        window.location.href = '{{ route('tabungan.index') }}' + (params.toString() ? '?' + params.toString() : '');
     }
 </script>
 @endpush
