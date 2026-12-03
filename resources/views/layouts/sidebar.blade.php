@@ -1,11 +1,10 @@
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
         <div class="sidebar-logo">
-            @php($logoPath = Setting::get('logo_path'))
-            <div class="logo-icon" @if ($logoPath) style="background:#fff; overflow:hidden; padding:3px;" @endif>
-                @if ($logoPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($logoPath))
-                    <img src="{{ asset('storage/' . $logoPath) }}?v={{ \Illuminate\Support\Facades\Storage::disk('public')->lastModified($logoPath) }}"
-                         alt="Logo" style="width:100%; height:100%; object-fit:contain;">
+            @php($logoSrc = \App\Models\Setting::logoUrl())
+            <div class="logo-icon" @if ($logoSrc) style="background:#fff; overflow:hidden; padding:3px;" @endif>
+                @if ($logoSrc)
+                    <img src="{{ $logoSrc }}" alt="Logo" style="width:100%; height:100%; object-fit:contain;">
                 @else
                     ♻️
                 @endif
@@ -70,7 +69,7 @@
 
         <p class="nav-section-title">Laporan</p>
         <li class="nav-item {{ request()->routeIs('laporan.index') || request()->routeIs('laporan.create') || request()->routeIs('laporan.edit') || request()->routeIs('laporan.show') ? 'active' : '' }}">
-            <a href="{{ route('laporan.index') }}" title="Laporan Manual"><span class="nav-icon">📊</span> <span>Laporan Manual</span></a>
+            <a href="{{ route('laporan.index') }}" title="Laporan"><span class="nav-icon">📊</span> <span>Laporan</span></a>
         </li>
         <li class="nav-item {{ request()->routeIs('laporan.semua-bulan') ? 'active' : '' }}">
             <a href="{{ route('laporan.semua-bulan') }}" title="Rekap Semua Bulan"><span class="nav-icon">📅</span> <span>Rekap Semua Bulan</span></a>

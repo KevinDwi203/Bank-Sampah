@@ -9,7 +9,7 @@
     <div class="card" style="margin-bottom: 24px;">
         <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
             <div class="card-title"><span>📅</span> Filter Rekapitulasi Tahunan</div>
-            <a href="{{ route('laporan.index') }}" class="btn btn-outline" style="font-size: 13px;">📝 Buka Laporan Manual</a>
+            <a href="{{ route('laporan.index') }}" class="btn btn-outline" style="font-size: 13px;">📝 Buka Laporan</a>
         </div>
         <div style="padding: 16px 20px;">
             <form method="GET" action="{{ route('laporan.semua-bulan') }}" id="filterForm">
@@ -31,7 +31,7 @@
                         <label class="form-label" style="font-size: 12px;">Sumber Data Rekap</label>
                         <select class="form-control" name="sumber" id="filterSumber" onchange="document.getElementById('filterForm').submit()">
                             <option value="transaksi" {{ $sumber === 'transaksi' ? 'selected' : '' }}>Setoran Sampah (Transaksi Warga)</option>
-                            <option value="laporan" {{ $sumber === 'laporan' ? 'selected' : '' }}>Laporan Penjualan Manual</option>
+                            <option value="laporan" {{ $sumber === 'laporan' ? 'selected' : '' }}>Laporan Penjualan</option>
                             <option value="semua" {{ $sumber === 'semua' ? 'selected' : '' }}>Semua Data (Gabungan)</option>
                         </select>
                     </div>
@@ -75,7 +75,7 @@
                 <span>Tabel Rekapitulasi Laporan Seluruh Bulan — Tahun <strong>{{ $tahun }}</strong></span>
             </div>
             <div style="font-size: 12.5px; color: var(--text-muted);">
-                Sumber: <strong>{{ $sumber === 'laporan' ? 'Laporan Manual' : ($sumber === 'semua' ? 'Gabungan' : 'Setoran Warga') }}</strong>
+                Sumber: <strong>{{ $sumber === 'laporan' ? 'Laporan' : ($sumber === 'semua' ? 'Gabungan' : 'Setoran Warga') }}</strong>
             </div>
         </div>
 

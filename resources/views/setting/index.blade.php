@@ -65,10 +65,11 @@
                 <input type="file" class="form-control" name="logo" accept="image/png,image/jpeg,image/webp">
             </div>
 
-            @if (!empty($settings['logo_path']))
+            @php($logoSrc = \App\Models\Setting::logoUrl())
+            @if ($logoSrc)
                 <div style="margin-bottom: 16px;">
                     <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">Logo Saat Ini:</p>
-                    <img src="{{ asset('storage/' . ($settings['logo_path'] ?? '')) }}" alt="Logo" style="max-height: 100px; border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: white;">
+                    <img src="{{ $logoSrc }}" alt="Logo" style="max-height: 100px; border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: white;">
                 </div>
             @endif
 
@@ -77,7 +78,7 @@
             </div>
         </form>
 
-        @if (!empty($settings['logo_path']))
+        @if ($logoSrc)
             <form action="{{ route('setting.logo.destroy') }}" method="POST" style="margin-top: 12px;"
                   onsubmit="return confirm('Hapus logo? Sidebar akan kembali memakai ikon bawaan.')">
                 @csrf

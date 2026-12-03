@@ -40,7 +40,7 @@ class Setting extends Model
         };
     }
 
-    public static function set(string $key, $value, string $type = 'string', string $group = 'general', string $description = null): self
+    public static function set(string $key, $value, string $type = 'string', string $group = 'general', ?string $description = null): self
     {
         return static::updateOrCreate(
             ['key' => $key],
@@ -51,5 +51,23 @@ class Setting extends Model
     public static function getGroup(string $group): array
     {
         return static::where('group', $group)->pluck('value', 'key')->toArray();
+    }
+
+    /**
+     * Ambil URL / Data URI logo Bank Sampah yang tersimpan di database atau storage publik.
+     */
+    public static function logoUrl(): ?string
+    {
+        $logoData = static::get('logo_data');
+        if (!empty($logoData)) {
+            return $logoData;
+        }
+
+        $logoPath = static::get('logo_path');
+        if ($logoPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($logoPath)) {
+            return asset('storage/' . $logoPath) . '?v=' . \Illuminate\Support\Facades\Storage::disk('public')->lastModified($logoPath);
+        }
+
+        return null;
     }
 }

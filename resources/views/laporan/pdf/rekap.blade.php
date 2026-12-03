@@ -75,7 +75,7 @@
     </table>
 
     @if (isset($laporans) && count($laporans) > 0)
-        <div class="section-title">2. Rincian Laporan Manual yang Dicatat</div>
+        <div class="section-title">2. Rincian Laporan yang Dicatat</div>
         <table>
             <thead>
                 <tr>

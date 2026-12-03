@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Input Laporan Manual')
-@section('pageTitle', 'Input Laporan Manual')
+@section('title', 'Input Laporan')
+@section('pageTitle', 'Input Laporan')
 
 @section('content')
     <div class="card" style="max-width: 960px;">
         <div class="card-header">
-            <div class="card-title"><span>📝</span> Input Laporan Sampah Manual</div>
+            <div class="card-title"><span>📝</span> Input Laporan Sampah</div>
         </div>
 
         <form action="{{ route('laporan.store') }}" method="POST" id="formLaporan">
@@ -37,7 +37,7 @@
                 </p>
 
                 <div class="setor-jenis-grid" id="jenisInputs">
-                    @foreach ($jenisSampah as $jenis)
+                    @forelse ($jenisSampah as $jenis)
                         <div class="setor-jenis-item" style="display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <span class="setor-jenis-code">{{ $jenis->kode ?? strtoupper(substr($jenis->nama, 0, 2)) }}</span>
@@ -60,7 +60,11 @@
                                        oninput="calculateTotal()">
                             </div>
                         </div>
-                    @endforeach
+                    @empty
+                        <div style="grid-column:1/-1; padding:14px 16px; background:#fffbeb; border:1px dashed #f59e0b; border-radius:8px; font-size:13px; color:#92400e;">
+                            Belum ada jenis sampah aktif. Anda dapat menambahkannya di menu <strong>Harga Sampah</strong> atau langsung isi bagian <strong>Jenis Sampah Lainnya</strong> di bawah.
+                        </div>
+                    @endforelse
                 </div>
             </div>
 

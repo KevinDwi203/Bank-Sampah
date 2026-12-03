@@ -112,7 +112,7 @@ function initSidebar() {
 function initVerticalPagination() {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('.v-page-btn');
-    if (!btn || btn.classList.contains('disabled')) return;
+    if (!btn || btn.classList.contains('disabled') || btn.classList.contains('active')) return;
 
     const url = btn.getAttribute('href');
     if (!url || url === '#' || url.startsWith('javascript:')) return;
@@ -120,8 +120,10 @@ function initVerticalPagination() {
     e.preventDefault();
     const direction = btn.getAttribute('data-direction') || 'next';
 
-    // Cari kartu/container tabel utama
-    const contentCard = btn.closest('.card') || document.querySelector('.table-wrapper') || document.querySelector('.page-content');
+    const closestCard = btn.closest('.card');
+    const contentCard = (closestCard && closestCard.querySelector('table'))
+      ? closestCard
+      : (document.querySelector('.page-content') || closestCard);
     if (!contentCard) {
       window.location.href = url;
       return;
@@ -146,7 +148,9 @@ function initVerticalPagination() {
         if (newDocTitle) document.title = newDocTitle.textContent;
 
         let newContent = null;
-        if (contentCard.id) {
+        if (contentCard.classList.contains('page-content')) {
+          newContent = doc.querySelector('.page-content');
+        } else if (contentCard.id) {
           newContent = doc.getElementById(contentCard.id);
         }
         if (!newContent) {

@@ -186,7 +186,7 @@ class NasabahController extends Controller
         $callback = function () use ($request) {
             $file = fopen('php://output', 'w');
 
-            fputcsv($file, ['Kode', 'Nama', 'Telepon', 'Alamat', 'Saldo', 'Poin', 'Status', 'Setoran Terakhir']);
+            fputcsv($file, ['Kode', 'Nama', 'Telepon', 'Alamat', 'Saldo', 'Status', 'Setoran Terakhir']);
 
             $query = Nasabah::query();
             if ($request->filled('q')) {
@@ -209,7 +209,6 @@ class NasabahController extends Controller
                         $n->telepon,
                         $n->alamat,
                         $n->saldo,
-                        $n->poin,
                         $n->status,
                         $n->last_deposit_at?->format('Y-m-d') ?? '-',
                     ]);

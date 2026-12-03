@@ -97,6 +97,8 @@ Route::middleware('auth')->group(function () {
 
     // ===== Administrator saja =====
     Route::middleware('role:Administrator')->group(function () {
+        Route::patch('jenis-sampah/{jenisSampah}/harga', [JenisSampahController::class, 'updateHarga'])
+            ->name('jenis-sampah.updateHarga');
         Route::resource('jenis-sampah', JenisSampahController::class)
             ->except(['show'])
             ->parameters(['jenis-sampah' => 'jenisSampah']);

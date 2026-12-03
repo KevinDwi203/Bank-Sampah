@@ -24,7 +24,6 @@
                 <div><span style="color:var(--text-muted); font-size:12px;">Total</span><br>
                     <strong style="color:var(--primary); font-size:16px;">{{ formatRupiah($transaksi->total) }}</strong>
                 </div>
-                <div><span style="color:var(--text-muted); font-size:12px;">Poin Didapat</span><br><strong>{{ $transaksi->poin_dapat }} poin</strong></div>
                 <div><span style="color:var(--text-muted); font-size:12px;">Tanggal</span><br><strong>{{ formatDate($transaksi->tanggal) }}</strong></div>
                 <div><span style="color:var(--text-muted); font-size:12px;">Status</span><br>
                     <span class="badge-status {{ $transaksi->status === 'Selesai' ? 'success' : ($transaksi->status === 'Pending' ? 'warning' : 'danger') }}">● {{ $transaksi->status }}</span>

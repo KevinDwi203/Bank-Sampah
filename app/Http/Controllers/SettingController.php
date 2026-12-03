@@ -37,13 +37,18 @@ class SettingController extends Controller
         }
 
         if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
             $oldLogo = Setting::get('logo_path');
-            $path = $request->file('logo')->store('logos', 'public');
+            $mime = $file->getMimeType() ?: 'image/png';
+            $dataUri = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+
+            $path = $file->store('logos', 'public');
 
             if ($oldLogo && Storage::disk('public')->exists($oldLogo)) {
                 Storage::disk('public')->delete($oldLogo);
             }
 
+            Setting::set('logo_data', $dataUri, 'string', 'logo');
             Setting::set('logo_path', $path, 'string', 'logo');
             Setting::set('logo_url', Storage::url($path), 'string', 'logo');
         }
@@ -60,7 +65,8 @@ class SettingController extends Controller
             Storage::disk('public')->delete($logoPath);
         }
 
-        // Kosongkan pengaturan logo; sidebar otomatis kembali memakai ikon bawaan
+        // Kosongkan pengaturan logo; sidebar & login otomatis kembali memakai ikon bawaan
+        Setting::set('logo_data', '', 'string', 'logo');
         Setting::set('logo_path', '', 'string', 'logo');
         Setting::set('logo_url', '', 'string', 'logo');
 

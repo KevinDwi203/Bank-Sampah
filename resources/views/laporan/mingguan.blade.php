@@ -60,7 +60,6 @@
                             <th>Berat (kg)</th>
                             <th>Harga/kg</th>
                             <th>Total</th>
-                            <th>Poin</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -74,7 +73,6 @@
                                 <td>{{ number_format($item->berat_kg, 2) }}</td>
                                 <td>{{ formatRupiah($item->harga_warga_kg) }}</td>
                                 <td><strong>{{ formatRupiah($item->total) }}</strong></td>
-                                <td>{{ $item->poin_dapat }}</td>
                             </tr>
                         @endforeach
                         <tr style="font-weight: bold; background: #f9f9f9;">
@@ -82,7 +80,6 @@
                             <td>{{ number_format($rekap['total_kg'], 2) }}</td>
                             <td></td>
                             <td>{{ formatRupiah($rekap['total_nilai']) }}</td>
-                            <td>{{ collect($rekap['items'])->sum('poin_dapat') }}</td>
                         </tr>
                     </tbody>
                 </table>

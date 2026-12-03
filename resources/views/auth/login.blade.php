@@ -1,11 +1,12 @@
+@php($logoSrc = \App\Models\Setting::logoUrl())
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — Bank Sampah Hijau Lestari</title>
+    <title>Login — {{ Setting::get('nama_utama', 'Bank Sampah') }} {{ Setting::get('subjudul', 'Hijau Lestari') }}</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>">
+    <link rel="icon" href="{{ $logoSrc ?: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>" }}">
 </head>
 <body>
 
@@ -14,7 +15,13 @@
     <!-- ======== LEFT PANEL ======== -->
     <div class="login-left">
         <div class="brand-logo">
-            <div class="brand-icon">♻️</div>
+            <div class="brand-icon" @if ($logoSrc) style="background:#fff; overflow:hidden; padding:10px;" @endif>
+                @if ($logoSrc)
+                    <img src="{{ $logoSrc }}" alt="Logo" style="width:100%; height:100%; object-fit:contain;">
+                @else
+                    ♻️
+                @endif
+            </div>
             <div class="brand-name">
                 <h1>{{ Setting::get('nama_utama', 'Bank Sampah') }}</h1>
                 <p>{{ Setting::get('subjudul', 'Hijau Lestari') }}</p>
@@ -33,7 +40,7 @@
             </div>
             <div class="feature-item">
                 <span class="feat-icon">💰</span>
-                <p>Manajemen tabungan & poin nasabah</p>
+                <p>Manajemen tabungan &amp; setoran nasabah</p>
             </div>
             <div class="feature-item">
                 <span class="feat-icon">📊</span>

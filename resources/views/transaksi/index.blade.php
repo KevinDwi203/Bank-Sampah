@@ -322,7 +322,6 @@
                             <th style="padding: 8px 12px; text-align: right;">Berat (Kg)</th>
                             <th style="padding: 8px 12px; text-align: right;">Harga/Kg</th>
                             <th style="padding: 8px 12px; text-align: right;">Total Nilai</th>
-                            <th style="padding: 8px 12px; text-align: center;">Poin</th>
                         </tr>
                     </thead>
                     <tbody id="modalItemRows">
@@ -334,7 +333,6 @@
                             <td style="padding: 10px 12px; text-align: right; color: #15803d;" id="modalTotalBerat">—</td>
                             <td style="padding: 10px 12px;"></td>
                             <td style="padding: 10px 12px; text-align: right; color: #15803d;" id="modalTotalNilai">—</td>
-                            <td style="padding: 10px 12px; text-align: center;" id="modalTotalPoin">—</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -584,18 +582,15 @@
 
         let totalBerat = 0;
         let totalNilai = 0;
-        let totalPoin = 0;
         let firstCatatan = '';
 
         if (items && items.length > 0) {
             items.forEach((it, idx) => {
                 const berat = parseFloat(it.berat_kg) || 0;
                 const nilai = parseFloat(it.total) || 0;
-                const poin = parseInt(it.poin_dapat) || 0;
 
                 totalBerat += berat;
                 totalNilai += nilai;
-                totalPoin += poin;
 
                 if (it.catatan && !firstCatatan) {
                     firstCatatan = it.catatan;
@@ -617,19 +612,15 @@
                     <td style="padding: 8px 12px; text-align: right; font-weight: 700; color: #16a34a;">
                         Rp ${Math.round(nilai).toLocaleString('id-ID')}
                     </td>
-                    <td style="padding: 8px 12px; text-align: center;">
-                        ${poin}
-                    </td>
                 `;
                 tbody.appendChild(tr);
             });
         } else {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:#94a3b8;">Tidak ada rincian item setoran</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#94a3b8;">Tidak ada rincian item setoran</td></tr>';
         }
 
         document.getElementById('modalTotalBerat').textContent = totalBerat.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg';
         document.getElementById('modalTotalNilai').textContent = 'Rp ' + Math.round(totalNilai).toLocaleString('id-ID');
-        document.getElementById('modalTotalPoin').textContent = totalPoin;
 
         const catatanWrap = document.getElementById('modalCatatanWrap');
         if (firstCatatan) {

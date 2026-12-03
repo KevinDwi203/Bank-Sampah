@@ -470,91 +470,74 @@ select.form-control {
 }
 
 /* ===================================
-   VERTICAL SLIDE PAGINATION
+   NUMBERED PAGINATION
    =================================== */
 .vertical-pagination-wrapper {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 24px 0 12px;
+  padding: 16px 0 8px;
 }
 
 .vertical-pagination {
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-  border-radius: 22px;
-  padding: 10px 8px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  border-radius: 14px;
+  padding: 6px 8px;
   user-select: none;
 }
 
 .v-page-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  color: #0f172a; /* Navy gelap */
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.v-chevron-icon {
-  width: 18px;
-  height: 18px;
-  stroke: #0f172a; /* Navy gelap */
-  display: block;
-  transition: transform 0.2s ease, stroke 0.2s ease;
-}
-
-.v-page-btn:hover:not(.disabled) {
+.v-page-btn:hover:not(.disabled):not(.active) {
   background: #0f172a;
   border-color: #0f172a;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.2);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
 }
 
-.v-page-btn:hover:not(.disabled) .v-chevron-icon {
-  stroke: #ffffff;
+.v-page-btn.active {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: default;
+  box-shadow: 0 3px 8px rgba(46, 125, 50, 0.28);
 }
 
-.v-page-btn:active:not(.disabled) {
-  transform: translateY(0) scale(0.95);
-}
-
-.v-page-btn.disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-  pointer-events: none;
-  background: #f1f5f9;
-  border-color: #e2e8f0;
-}
-
-.v-page-indicator {
-  display: flex;
+.v-page-ellipsis {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  min-height: 28px;
-  padding: 2px 6px;
-}
-
-.v-page-current {
-  font-size: 15px;
-  font-weight: 700;
-  color: #0f172a; /* Navy gelap */
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.5px;
+  min-width: 24px;
+  height: 34px;
+  color: #64748b;
+  font-weight: 600;
 }
 
 /* Transisi konten halus (AJAX Slide Transition) */

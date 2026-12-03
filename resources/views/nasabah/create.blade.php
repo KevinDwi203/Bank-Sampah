@@ -52,20 +52,11 @@
                 <textarea class="form-control" name="alamat" rows="2" placeholder="Masukkan alamat lengkap">{{ old('alamat') }}</textarea>
             </div>
 
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Saldo Awal (Rp)</label>
-                    <div class="input-group">
-                        <span class="input-icon">💰</span>
-                        <input type="number" class="form-control" name="saldo" value="{{ old('saldo', 0) }}" min="0" step="1000">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Poin Awal</label>
-                    <div class="input-group">
-                        <span class="input-icon">⭐</span>
-                        <input type="number" class="form-control" name="poin" value="{{ old('poin', 0) }}" min="0">
-                    </div>
+            <div class="form-group">
+                <label class="form-label">Saldo Awal (Rp)</label>
+                <div class="input-group">
+                    <span class="input-icon">💰</span>
+                    <input type="number" class="form-control" name="saldo" value="{{ old('saldo', 0) }}" min="0" step="1000">
                 </div>
             </div>
 

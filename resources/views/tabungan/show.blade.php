@@ -41,7 +41,6 @@
                                 <th>Berat</th>
                                 <th>Harga/kg</th>
                                 <th>Total</th>
-                                <th>Poin</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -58,12 +57,11 @@
                                     <td>{{ number_format($tr->berat_kg, 2) }} kg</td>
                                     <td>{{ formatRupiah($tr->harga_warga_kg) }}</td>
                                     <td><strong>{{ formatRupiah($tr->total) }}</strong></td>
-                                    <td>{{ $tr->poin_dapat }} poin</td>
                                     <td><span class="badge-status {{ $tr->status === 'Selesai' ? 'success' : ($tr->status === 'Pending' ? 'warning' : 'danger') }}">● {{ $tr->status }}</span></td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" style="text-align:center; padding:40px; color:var(--text-muted);">Belum ada setoran</td>
+                                    <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">Belum ada setoran</td>
                                 </tr>
                             @endforelse
                         </tbody>

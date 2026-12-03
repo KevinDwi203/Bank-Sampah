@@ -11,6 +11,8 @@
 
         <form action="{{ route('jenis-sampah.update', $jenisSampah) }}" method="POST">
             @csrf @method('PUT')
+            <input type="hidden" name="tab" value="{{ $tab ?? 'warga' }}">
+
             <div class="grid-2">
                 <div class="form-group">
                     <label class="form-label">Nama Jenis <span style="color:red">*</span></label>
@@ -42,26 +44,19 @@
                 </div>
             </div>
 
-            <div class="grid-3">
+            <div class="grid-2">
                 <div class="form-group">
-                    <label class="form-label">Harga Asli/kg (Rp) <span style="color:red">*</span></label>
-                    <div class="input-group">
-                        <span class="input-icon">💰</span>
-                        <input type="number" class="form-control" name="harga_asli_kg" required min="0" step="100" placeholder="Harga internal/laporan" value="{{ old('harga_asli_kg', $jenisSampah->harga_asli_kg) }}">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Harga ke Warga/kg (Rp) <span style="color:red">*</span></label>
+                    <label class="form-label">Harga ke Warga/kg (Rp)</label>
                     <div class="input-group">
                         <span class="input-icon">👥</span>
-                        <input type="number" class="form-control" name="harga_warga_kg" required min="0" step="100" placeholder="Harga yang ditampilkan ke nasabah" value="{{ old('harga_warga_kg', $jenisSampah->harga_warga_kg) }}">
+                        <input type="number" class="form-control" name="harga_warga_kg" min="0" step="50" placeholder="0" value="{{ old('harga_warga_kg', $jenisSampah->harga_warga_kg) }}">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Poin/kg <span style="color:red">*</span></label>
+                    <label class="form-label">Harga Asli/kg (Rp)</label>
                     <div class="input-group">
-                        <span class="input-icon">⭐</span>
-                        <input type="number" class="form-control" name="poin_kg" required min="1" value="{{ old('poin_kg', $jenisSampah->poin_kg) }}">
+                        <span class="input-icon">💰</span>
+                        <input type="number" class="form-control" name="harga_asli_kg" min="0" step="50" placeholder="0" value="{{ old('harga_asli_kg', $jenisSampah->harga_asli_kg) }}">
                     </div>
                 </div>
             </div>
@@ -74,7 +69,7 @@
             </div>
 
             <div class="modal-footer" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
-                <a href="{{ route('jenis-sampah.index') }}" class="btn btn-outline">Batal</a>
+                <a href="{{ route('jenis-sampah.index', ['tab' => $tab ?? 'warga']) }}" class="btn btn-outline">Batal</a>
                 <button type="submit" class="btn btn-primary">💾 Simpan</button>
             </div>
         </form>

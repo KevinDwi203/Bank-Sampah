@@ -6,10 +6,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#2e7d32">
-    <title>@yield('title', 'Bank Sampah Hijau Lestari')</title>
+    @php($appLogoSrc = \App\Models\Setting::logoUrl())
+    <title>@yield('title', \App\Models\Setting::get('nama_utama', 'Bank Sampah') . ' ' . \App\Models\Setting::get('subjudul', 'Hijau Lestari'))</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>">
+    <link rel="icon" href="{{ $appLogoSrc ?: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>" }}">
     @vite('resources/css/app.css')
     @vite('resources/js/app.js')
 </head>

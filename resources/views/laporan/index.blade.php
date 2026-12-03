@@ -61,10 +61,10 @@
         </div>
     </div>
 
-    <!-- TABEL UTAMA LAPORAN MANUAL -->
+    <!-- TABEL UTAMA LAPORAN -->
     <div class="card" style="margin-bottom: 24px;">
         <div class="card-header">
-            <div class="card-title"><span>📝</span> Daftar Laporan Manual</div>
+            <div class="card-title"><span>📝</span> Daftar Laporan</div>
         </div>
         <div class="table-wrapper">
             <table>
@@ -116,7 +116,7 @@
                     @empty
                         <tr>
                             <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">
-                                Belum ada data laporan manual untuk periode ini.<br>
+                                Belum ada data laporan untuk periode ini.<br>
                                 <a href="{{ route('laporan.create') }}" class="btn btn-primary" style="margin-top: 12px; display: inline-block;">➕ Input Laporan Baru</a>
                             </td>
                         </tr>
@@ -134,7 +134,7 @@
     <!-- REKAPITULASI PER JENIS SAMPAH -->
     <div class="card">
         <div class="card-header">
-            <div class="card-title"><span>🏷️</span> Rekapitulasi per Jenis Sampah (Laporan Manual)</div>
+            <div class="card-title"><span>🏷️</span> Rekapitulasi per Jenis Sampah</div>
         </div>
         <div class="table-wrapper">
             <table>

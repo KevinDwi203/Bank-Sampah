@@ -16,7 +16,7 @@
                 <select class="form-control" name="nasabah_id" required onchange="updateNasabahInfo()">
                     <option value="">— Pilih Nasabah —</option>
                     @foreach ($nasabah as $n)
-                        <option value="{{ $n->id }}" data-saldo="{{ $n->saldo }}" data-poin="{{ $n->poin }}">
+                        <option value="{{ $n->id }}" data-saldo="{{ $n->saldo }}">
                             {{ $n->kode }} — {{ $n->nama }} [{{ $n->status }}]
                         </option>
                     @endforeach
@@ -25,8 +25,7 @@
 
             <div id="infoNasabah" style="display:none; background:#f1f8e9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13px; border-left:3px solid var(--primary);">
                 <strong id="infNama">—</strong> &nbsp;|&nbsp;
-                <span>Saldo: <strong id="infSaldo">—</strong></span> &nbsp;|&nbsp;
-                <span>Poin: <strong id="infPoin">—</strong></span>
+                <span>Saldo: <strong id="infSaldo">—</strong></span>
             </div>
 
             <div class="form-group">
@@ -37,7 +36,7 @@
             <div class="form-group">
                 <label class="form-label">Berat Jenis Sampah (kg)</label>
                 <div class="setor-jenis-grid" id="jenisInputs">
-                    @foreach ($jenisSampah as $jenis)
+                    @forelse ($jenisSampah as $jenis)
                         <label class="setor-jenis-item">
                             <span class="setor-jenis-code">{{ $jenis->kode ?? strtoupper(substr($jenis->nama, 0, 2)) }}</span>
                             <span class="setor-jenis-name">{{ $jenis->ikon ?? '♻️' }} {{ $jenis->nama }}</span>
@@ -45,7 +44,11 @@
                             <input type="hidden" name="items[{{ $jenis->id }}][jenis_id]" value="{{ $jenis->id }}">
                             <input type="number" class="form-control setor-jenis-input" name="items[{{ $jenis->id }}][berat_kg]" min="0" step="0.01" placeholder="0" data-jenis-id="{{ $jenis->id }}">
                         </label>
-                    @endforeach
+                    @empty
+                        <div style="grid-column:1/-1; padding:14px 16px; background:#fffbeb; border:1px dashed #f59e0b; border-radius:8px; font-size:13px; color:#92400e;">
+                            Belum ada jenis sampah aktif. Anda dapat menambahkannya di menu <strong>Harga Sampah</strong> atau langsung isi bagian <strong>Lainnya</strong> di bawah.
+                        </div>
+                    @endforelse
                 </div>
             </div>
 
@@ -86,7 +89,6 @@
         infoBox.style.display = 'block';
         document.getElementById('infNama').textContent = option.text;
         document.getElementById('infSaldo').textContent = formatRupiah(option.dataset.saldo);
-        document.getElementById('infPoin').textContent = option.dataset.poin + ' poin';
     }
 </script>
 @endpush
