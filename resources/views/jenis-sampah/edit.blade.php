@@ -6,7 +6,10 @@
 @section('content')
     <div class="card" style="max-width: 600px;">
         <div class="card-header">
-            <div class="card-title"><span>✏️</span> Edit Jenis Sampah</div>
+            <div class="card-title">
+                <span>✏️</span>
+                {{ ($tab ?? 'warga') === 'asli' ? 'Edit Jenis Sampah (Harga Asli)' : 'Edit Jenis Sampah (Harga ke Warga)' }}
+            </div>
         </div>
 
         <form action="{{ route('jenis-sampah.update', $jenisSampah) }}" method="POST">
@@ -44,22 +47,23 @@
                 </div>
             </div>
 
-            <div class="grid-2">
+            @if (($tab ?? 'warga') === 'asli')
                 <div class="form-group">
-                    <label class="form-label">Harga ke Warga/kg (Rp)</label>
-                    <div class="input-group">
-                        <span class="input-icon">👥</span>
-                        <input type="number" class="form-control" name="harga_warga_kg" min="0" step="50" placeholder="0" value="{{ old('harga_warga_kg', $jenisSampah->harga_warga_kg) }}">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Harga Asli/kg (Rp)</label>
+                    <label class="form-label">Harga Asli / kg (Rp) <span style="color:red">*</span></label>
                     <div class="input-group">
                         <span class="input-icon">💰</span>
-                        <input type="number" class="form-control" name="harga_asli_kg" min="0" step="50" placeholder="0" value="{{ old('harga_asli_kg', $jenisSampah->harga_asli_kg) }}">
+                        <input type="number" class="form-control" name="harga_asli_kg" required min="0" step="50" placeholder="0" value="{{ old('harga_asli_kg', $jenisSampah->harga_asli_kg) }}">
                     </div>
                 </div>
-            </div>
+            @else
+                <div class="form-group">
+                    <label class="form-label">Harga ke Warga / kg (Rp) <span style="color:red">*</span></label>
+                    <div class="input-group">
+                        <span class="input-icon">👥</span>
+                        <input type="number" class="form-control" name="harga_warga_kg" required min="0" step="50" placeholder="0" value="{{ old('harga_warga_kg', $jenisSampah->harga_warga_kg) }}">
+                    </div>
+                </div>
+            @endif
 
             <div class="form-group">
                 <label class="checkbox-wrap">

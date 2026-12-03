@@ -111,40 +111,56 @@
   transform: translateY(-50%) translateX(0);
 }
 
-/* Tombol Desktop Toggle Sidebar */
-.sidebar-desktop-toggle {
+/* Tombol Desktop Toggle Sidebar (di Topbar kiri) */
+.topbar-left {
   display: flex;
   align-items: center;
+  gap: 14px;
+}
+
+.sidebar-desktop-toggle {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: all 0.2s ease;
   flex-shrink: 0;
 }
 
 .sidebar-desktop-toggle:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: scale(1.05);
+  background: #e8f5e9;
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: scale(1.04);
 }
 
 .sidebar-desktop-toggle:active {
   transform: scale(0.95);
 }
 
+.main-content.expanded .sidebar-desktop-toggle,
+html.sidebar-collapsed-preload .sidebar-desktop-toggle {
+  background: #e8f5e9;
+  border-color: var(--primary-light);
+  color: var(--primary-dark);
+}
+
 .sidebar-toggle-chevron {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.sidebar.collapsed .sidebar-toggle-chevron {
-  transform: rotate(180deg);
+@media (max-width: 992px) {
+  .sidebar-desktop-toggle {
+    display: none;
+  }
 }
 
 /* Pre-render zero-shift support */
@@ -263,8 +279,10 @@ html.sidebar-collapsed-preload .sidebar-toggle-chevron {
 /* Table pagination for Laravel */
 .pagination {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 6px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
   margin-top: 4px;
@@ -273,10 +291,13 @@ html.sidebar-collapsed-preload .sidebar-toggle-chevron {
 .pagination .pagination-info {
   font-size: 12px;
   color: var(--text-muted);
+  text-align: center;
 }
 
 .pagination .pagination-btns {
   display: flex;
+  justify-content: center;
+  width: 100%;
   gap: 6px;
 }
 
@@ -470,28 +491,29 @@ select.form-control {
 }
 
 /* ===================================
-   NUMBERED PAGINATION
+   VERTICAL NUMBERED PAGINATION
    =================================== */
 .vertical-pagination-wrapper {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 16px 0 8px;
+  width: 100%;
+  padding: 12px 0 8px;
 }
 
 .vertical-pagination {
   display: inline-flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-  border-radius: 14px;
-  padding: 6px 8px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  border-radius: 18px;
+  padding: 8px 6px;
   user-select: none;
+  margin: 0 auto;
 }
 
 .v-page-btn {

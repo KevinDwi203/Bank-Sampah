@@ -10,10 +10,7 @@ class JenisSampahController extends Controller
 {
     public function index(Request $request)
     {
-        $tab = $request->get('tab', 'warga');
-        if (!in_array($tab, ['warga', 'asli'], true)) {
-            $tab = 'warga';
-        }
+        $tab = $this->resolveTab($request->get('tab'));
 
         $jenisSampah = JenisSampah::query()
             ->when($request->filled('status'), fn($q) => $q->where('aktif', $request->status === 'aktif'))
@@ -31,16 +28,15 @@ class JenisSampahController extends Controller
 
     public function create(Request $request)
     {
-        $tab = $request->get('tab', 'warga');
-        if (!in_array($tab, ['warga', 'asli'], true)) {
-            $tab = 'warga';
-        }
+        $tab = $this->resolveTab($request->get('tab'));
 
         return view('jenis-sampah.create', compact('tab'));
     }
 
     public function store(Request $request)
     {
+        $tab = $this->resolveTab($request->input('tab'));
+
         $request->validate([
             'nama' => 'required|string|max:100|unique:jenis_sampah,nama',
             'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode',
@@ -56,33 +52,27 @@ class JenisSampahController extends Controller
             'kode' => $request->kode,
             'ikon' => $request->ikon ?: '♻️',
             'kategori' => $request->kategori,
-            'harga_asli_kg' => (float) ($request->harga_asli_kg ?? 0),
-            'harga_warga_kg' => (float) ($request->harga_warga_kg ?? 0),
+            'harga_asli_kg' => $tab === 'asli' ? (float) ($request->harga_asli_kg ?? 0) : 0,
+            'harga_warga_kg' => $tab === 'warga' ? (float) ($request->harga_warga_kg ?? 0) : 0,
             'poin_kg' => 1,
             'aktif' => $request->boolean('aktif'),
         ]);
 
-        $tab = $request->input('tab', 'warga');
-        if (!in_array($tab, ['warga', 'asli'], true)) {
-            $tab = 'warga';
-        }
-
         return redirect()->route('jenis-sampah.index', ['tab' => $tab])
-            ->with('success', 'Jenis sampah berhasil ditambahkan');
+            ->with('success', 'Jenis sampah berhasil ditambahkan dan disinkronkan ke kedua daftar harga');
     }
 
     public function edit(Request $request, JenisSampah $jenisSampah)
     {
-        $tab = $request->get('tab', 'warga');
-        if (!in_array($tab, ['warga', 'asli'], true)) {
-            $tab = 'warga';
-        }
+        $tab = $this->resolveTab($request->get('tab'));
 
         return view('jenis-sampah.edit', compact('jenisSampah', 'tab'));
     }
 
     public function update(Request $request, JenisSampah $jenisSampah)
     {
+        $tab = $this->resolveTab($request->input('tab'));
+
         $request->validate([
             'nama' => 'required|string|max:100|unique:jenis_sampah,nama,' . $jenisSampah->id,
             'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode,' . $jenisSampah->id,
@@ -93,46 +83,25 @@ class JenisSampahController extends Controller
             'aktif' => 'boolean',
         ]);
 
-        $jenisSampah->update([
+        $payload = [
             'nama' => $request->nama,
             'kode' => $request->kode,
             'ikon' => $request->ikon ?: '♻️',
             'kategori' => $request->kategori,
-            'harga_asli_kg' => (float) ($request->harga_asli_kg ?? 0),
-            'harga_warga_kg' => (float) ($request->harga_warga_kg ?? 0),
             'aktif' => $request->boolean('aktif'),
-        ]);
+        ];
 
-        $tab = $request->input('tab', 'warga');
-        if (!in_array($tab, ['warga', 'asli'], true)) {
-            $tab = 'warga';
+        // Pisahkan pembaruan harga sesuai tab agar tidak saling menimpa
+        if ($tab === 'asli') {
+            $payload['harga_asli_kg'] = (float) ($request->harga_asli_kg ?? 0);
+        } else {
+            $payload['harga_warga_kg'] = (float) ($request->harga_warga_kg ?? 0);
         }
 
+        $jenisSampah->update($payload);
+
         return redirect()->route('jenis-sampah.index', ['tab' => $tab])
-            ->with('success', 'Jenis sampah berhasil diperbarui');
-    }
-
-    public function updateHarga(Request $request, JenisSampah $jenisSampah)
-    {
-        $request->validate([
-            'field' => 'required|in:harga_warga_kg,harga_asli_kg',
-            'harga' => 'required|numeric|min:0',
-        ]);
-
-        $field = $request->field;
-        $tab = $field === 'harga_asli_kg' ? 'asli' : 'warga';
-
-        $jenisSampah->update([
-            $field => (float) $request->harga,
-        ]);
-
-        $label = $field === 'harga_asli_kg' ? 'Harga Asli' : 'Harga ke Warga';
-
-        return redirect()->route('jenis-sampah.index', array_filter([
-            'tab' => $tab,
-            'q' => $request->input('q'),
-            'status' => $request->input('status'),
-        ]))->with('success', "{$label} untuk {$jenisSampah->nama} berhasil diperbarui menjadi " . formatRupiah($request->harga) . '/kg');
+            ->with('success', 'Data jenis & harga sampah berhasil diperbarui');
     }
 
     public function destroy(JenisSampah $jenisSampah)
@@ -144,5 +113,10 @@ class JenisSampahController extends Controller
 
         $jenisSampah->delete();
         return back()->with('success', 'Jenis sampah berhasil dihapus');
+    }
+
+    protected function resolveTab(?string $tab): string
+    {
+        return in_array($tab, ['warga', 'asli'], true) ? $tab : 'warga';
     }
 }

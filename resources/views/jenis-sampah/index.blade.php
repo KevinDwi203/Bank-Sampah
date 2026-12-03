@@ -20,7 +20,7 @@
         <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <div class="card-title">
                 @if ($tab === 'asli')
-                    <span>💰</span> Daftar Harga Asli (Internal / Penjualan Pengepul)
+                    <span>💰</span> Daftar Harga Asli (Penjualan / Laporan)
                 @else
                     <span>👥</span> Daftar Harga ke Warga (Setoran Nasabah)
                 @endif
@@ -48,7 +48,7 @@
                         <th>Ikon</th>
                         <th>Nama Jenis</th>
                         <th>Kategori</th>
-                        <th>{{ $tab === 'asli' ? 'Harga Asli / kg (Rp)' : 'Harga ke Warga / kg (Rp)' }}</th>
+                        <th>{{ $tab === 'asli' ? 'Harga Asli / kg' : 'Harga ke Warga / kg' }}</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -56,8 +56,7 @@
                 <tbody>
                     @forelse ($jenisSampah as $j)
                         @php
-                            $field = $tab === 'asli' ? 'harga_asli_kg' : 'harga_warga_kg';
-                            $hargaSaatIni = (float) $j->{$field};
+                            $hargaSaatIni = (float) ($tab === 'asli' ? $j->harga_asli_kg : $j->harga_warga_kg);
                         @endphp
                         <tr>
                             <td><strong>{{ $j->kode ?? '-' }}</strong></td>
@@ -65,22 +64,7 @@
                             <td><strong>{{ $j->nama }}</strong></td>
                             <td><span class="trash-tag {{ strtolower(str_replace(' ', '-', $j->kategori ?? 'lainnya')) }}">{{ $j->kategori }}</span></td>
                             <td>
-                                <form action="{{ route('jenis-sampah.updateHarga', $j) }}" method="POST" style="display:inline-flex; align-items:center; gap:6px;">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="field" value="{{ $field }}">
-                                    <input type="hidden" name="q" value="{{ request('q') }}">
-                                    <input type="hidden" name="status" value="{{ request('status') }}">
-                                    <input type="number"
-                                           name="harga"
-                                           class="form-control"
-                                           value="{{ (int) $hargaSaatIni == $hargaSaatIni ? (int) $hargaSaatIni : $hargaSaatIni }}"
-                                           min="0"
-                                           step="50"
-                                           style="width:130px; padding:6px 10px; font-size:13px; font-weight:600;"
-                                           required>
-                                    <button type="submit" class="btn btn-primary" style="padding:6px 10px; font-size:12px;" title="Simpan Harga">💾</button>
-                                </form>
+                                <strong style="color:var(--primary);">{{ formatRupiah($hargaSaatIni) }}</strong>
                             </td>
                             <td>
                                 <span class="badge-status {{ $j->aktif ? 'success' : 'danger' }}">
@@ -88,7 +72,7 @@
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ route('jenis-sampah.edit', [$j, 'tab' => $tab]) }}" class="btn-icon" title="Edit Detail">✏️</a>
+                                <a href="{{ route('jenis-sampah.edit', [$j, 'tab' => $tab]) }}" class="btn-icon" title="Edit Jenis & Harga">✏️</a>
                                 <form action="{{ route('jenis-sampah.destroy', $j) }}" method="POST" style="display:inline; margin-left:8px;" onsubmit="return confirm(@js($j->transaksi()->exists() ? 'Jenis ini memiliki transaksi. Status akan diubah jadi tidak aktif.' : 'Hapus jenis sampah ini?'))">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn-icon" title="Hapus" style="background:none; border:none; cursor:pointer;">🗑️</button>

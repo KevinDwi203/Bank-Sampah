@@ -14,11 +14,6 @@
                 <span>{{ Setting::get('subjudul', 'Hijau Lestari') }}</span>
             </div>
         </div>
-        <button class="sidebar-desktop-toggle" id="sidebarDesktopToggle" type="button" aria-label="Toggle Sidebar" title="Ciutkan / Lebarkan Sidebar">
-            <svg viewBox="0 0 24 24" class="sidebar-toggle-chevron" aria-hidden="true">
-                <path d="M15 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </button>
     </div>
 
     <div class="sidebar-user">

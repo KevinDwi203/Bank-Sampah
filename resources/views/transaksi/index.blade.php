@@ -278,11 +278,11 @@
 
     <!-- VERTICAL SLIDE PAGINATION & SUMMARY -->
     @if ($paginatedDates->hasPages() || $totalDates > 0)
-        <div class="card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 8px;">
-            <div style="font-size: 13px; color: var(--text-muted);">
+        <div class="card" style="padding: 16px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; margin-top: 8px;">
+            <div style="font-size: 13px; color: var(--text-muted); text-align: center;">
                 Menampilkan halaman <strong>{{ $paginatedDates->currentPage() }}</strong> dari <strong>{{ $paginatedDates->lastPage() }}</strong> (Total <strong>{{ $totalDates }}</strong> tanggal pembukuan)
             </div>
-            <div>
+            <div style="display: flex; justify-content: center; width: 100%;">
                 {{ $paginatedDates->links() }}
             </div>
         </div>

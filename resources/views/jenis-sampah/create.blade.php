@@ -6,7 +6,10 @@
 @section('content')
     <div class="card" style="max-width: 600px;">
         <div class="card-header">
-            <div class="card-title"><span>🏷️</span> Tambah Jenis Sampah Baru</div>
+            <div class="card-title">
+                <span>🏷️</span>
+                {{ ($tab ?? 'warga') === 'asli' ? 'Tambah Jenis Sampah (Harga Asli)' : 'Tambah Jenis Sampah (Harga ke Warga)' }}
+            </div>
         </div>
 
         <form action="{{ route('jenis-sampah.store') }}" method="POST">
@@ -44,22 +47,25 @@
                 </div>
             </div>
 
-            <div class="grid-2">
+            @if (($tab ?? 'warga') === 'asli')
                 <div class="form-group">
-                    <label class="form-label">Harga ke Warga/kg (Rp)</label>
-                    <div class="input-group">
-                        <span class="input-icon">👥</span>
-                        <input type="number" class="form-control" name="harga_warga_kg" min="0" step="50" placeholder="0" value="{{ old('harga_warga_kg') }}">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Harga Asli/kg (Rp)</label>
+                    <label class="form-label">Harga Asli / kg (Rp) <span style="color:red">*</span></label>
                     <div class="input-group">
                         <span class="input-icon">💰</span>
-                        <input type="number" class="form-control" name="harga_asli_kg" min="0" step="50" placeholder="0" value="{{ old('harga_asli_kg') }}">
+                        <input type="number" class="form-control" name="harga_asli_kg" required min="0" step="50" placeholder="Contoh: 3000" value="{{ old('harga_asli_kg') }}">
                     </div>
+                    <small style="color:var(--text-muted); font-size:12px;">Jenis sampah otomatis tampil juga di Daftar Harga ke Warga agar dapat diisi harga warganya.</small>
                 </div>
-            </div>
+            @else
+                <div class="form-group">
+                    <label class="form-label">Harga ke Warga / kg (Rp) <span style="color:red">*</span></label>
+                    <div class="input-group">
+                        <span class="input-icon">👥</span>
+                        <input type="number" class="form-control" name="harga_warga_kg" required min="0" step="50" placeholder="Contoh: 1500" value="{{ old('harga_warga_kg') }}">
+                    </div>
+                    <small style="color:var(--text-muted); font-size:12px;">Jenis sampah otomatis tampil juga di Daftar Harga Asli agar dapat diisi harga aslinya.</small>
+                </div>
+            @endif
 
             <div class="form-group">
                 <label class="checkbox-wrap">
