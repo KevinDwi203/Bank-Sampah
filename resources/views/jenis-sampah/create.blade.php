@@ -27,24 +27,9 @@
                 </div>
             </div>
 
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Ikon</label>
-                    <input type="text" class="form-control" name="ikon" placeholder="Contoh: 🥤" value="{{ old('ikon', '♻️') }}">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Kategori <span style="color:red">*</span></label>
-                    <select class="form-control" name="kategori" required>
-                        <option value="Plastik" {{ old('kategori') === 'Plastik' ? 'selected' : '' }}>Plastik</option>
-                        <option value="Kertas" {{ old('kategori') === 'Kertas' ? 'selected' : '' }}>Kertas</option>
-                        <option value="Logam" {{ old('kategori') === 'Logam' ? 'selected' : '' }}>Logam</option>
-                        <option value="Kaca" {{ old('kategori') === 'Kaca' ? 'selected' : '' }}>Kaca</option>
-                        <option value="Organik" {{ old('kategori') === 'Organik' ? 'selected' : '' }}>Organik</option>
-                        <option value="Elektronik" {{ old('kategori') === 'Elektronik' ? 'selected' : '' }}>Elektronik</option>
-                        <option value="Anorganik" {{ old('kategori') === 'Anorganik' ? 'selected' : '' }}>Anorganik</option>
-                        <option value="Lainnya" {{ old('kategori') === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
-                    </select>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Ikon</label>
+                <input type="text" class="form-control" name="ikon" placeholder="Contoh: 🥤" value="{{ old('ikon', '♻️') }}">
             </div>
 
             @if (($tab ?? 'warga') === 'asli')

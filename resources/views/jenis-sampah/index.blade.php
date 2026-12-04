@@ -47,7 +47,6 @@
                         <th>Kode</th>
                         <th>Ikon</th>
                         <th>Nama Jenis</th>
-                        <th>Kategori</th>
                         <th>{{ $tab === 'asli' ? 'Harga Asli / kg' : 'Harga ke Warga / kg' }}</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -62,7 +61,6 @@
                             <td><strong>{{ $j->kode ?? '-' }}</strong></td>
                             <td style="font-size:20px;">{{ $j->ikon ?? '♻️' }}</td>
                             <td><strong>{{ $j->nama }}</strong></td>
-                            <td><span class="trash-tag {{ strtolower(str_replace(' ', '-', $j->kategori ?? 'lainnya')) }}">{{ $j->kategori }}</span></td>
                             <td>
                                 <strong style="color:var(--primary);">{{ formatRupiah($hargaSaatIni) }}</strong>
                             </td>
@@ -81,7 +79,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center; padding:44px; color:var(--text-muted);">
+                            <td colspan="6" style="text-align:center; padding:44px; color:var(--text-muted);">
                                 Belum ada jenis dan harga sampah.<br>
                                 <a href="{{ route('jenis-sampah.create', ['tab' => $tab]) }}" class="btn btn-primary" style="margin-top:12px; display:inline-block;">＋ Tambah Jenis Sampah</a>
                             </td>

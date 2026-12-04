@@ -19,7 +19,6 @@ class JenisSampahController extends Controller
                 $sub->where('nama', 'like', "%{$s}%")->orWhere('kode', 'like', "%{$s}%");
             }))
             ->orderByDesc('aktif')
-            ->orderBy('kategori')
             ->orderBy('nama')
             ->paginate(20)->withQueryString();
 
@@ -41,7 +40,6 @@ class JenisSampahController extends Controller
             'nama' => 'required|string|max:100|unique:jenis_sampah,nama',
             'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode',
             'ikon' => 'nullable|string|max:10',
-            'kategori' => 'required|string|max:50',
             'harga_asli_kg' => 'nullable|numeric|min:0',
             'harga_warga_kg' => 'nullable|numeric|min:0',
             'aktif' => 'boolean',
@@ -51,7 +49,7 @@ class JenisSampahController extends Controller
             'nama' => $request->nama,
             'kode' => $request->kode,
             'ikon' => $request->ikon ?: '♻️',
-            'kategori' => $request->kategori,
+            'kategori' => $request->nama,
             'harga_asli_kg' => $tab === 'asli' ? (float) ($request->harga_asli_kg ?? 0) : 0,
             'harga_warga_kg' => $tab === 'warga' ? (float) ($request->harga_warga_kg ?? 0) : 0,
             'poin_kg' => 1,
@@ -77,7 +75,6 @@ class JenisSampahController extends Controller
             'nama' => 'required|string|max:100|unique:jenis_sampah,nama,' . $jenisSampah->id,
             'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode,' . $jenisSampah->id,
             'ikon' => 'nullable|string|max:10',
-            'kategori' => 'required|string|max:50',
             'harga_asli_kg' => 'nullable|numeric|min:0',
             'harga_warga_kg' => 'nullable|numeric|min:0',
             'aktif' => 'boolean',
@@ -87,7 +84,7 @@ class JenisSampahController extends Controller
             'nama' => $request->nama,
             'kode' => $request->kode,
             'ikon' => $request->ikon ?: '♻️',
-            'kategori' => $request->kategori,
+            'kategori' => $request->nama,
             'aktif' => $request->boolean('aktif'),
         ];
 

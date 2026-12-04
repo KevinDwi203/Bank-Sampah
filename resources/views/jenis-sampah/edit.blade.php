@@ -27,24 +27,9 @@
                 </div>
             </div>
 
-            <div class="grid-2">
-                <div class="form-group">
-                    <label class="form-label">Ikon</label>
-                    <input type="text" class="form-control" name="ikon" placeholder="Contoh: 🥤" value="{{ old('ikon', $jenisSampah->ikon) }}">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Kategori <span style="color:red">*</span></label>
-                    <select class="form-control" name="kategori" required>
-                        <option value="Plastik" {{ old('kategori', $jenisSampah->kategori) === 'Plastik' ? 'selected' : '' }}>Plastik</option>
-                        <option value="Kertas" {{ old('kategori', $jenisSampah->kategori) === 'Kertas' ? 'selected' : '' }}>Kertas</option>
-                        <option value="Logam" {{ old('kategori', $jenisSampah->kategori) === 'Logam' ? 'selected' : '' }}>Logam</option>
-                        <option value="Kaca" {{ old('kategori', $jenisSampah->kategori) === 'Kaca' ? 'selected' : '' }}>Kaca</option>
-                        <option value="Organik" {{ old('kategori', $jenisSampah->kategori) === 'Organik' ? 'selected' : '' }}>Organik</option>
-                        <option value="Elektronik" {{ old('kategori', $jenisSampah->kategori) === 'Elektronik' ? 'selected' : '' }}>Elektronik</option>
-                        <option value="Anorganik" {{ old('kategori', $jenisSampah->kategori) === 'Anorganik' ? 'selected' : '' }}>Anorganik</option>
-                        <option value="Lainnya" {{ old('kategori', $jenisSampah->kategori) === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
-                    </select>
-                </div>
+            <div class="form-group">
+                <label class="form-label">Ikon</label>
+                <input type="text" class="form-control" name="ikon" placeholder="Contoh: 🥤" value="{{ old('ikon', $jenisSampah->ikon) }}">
             </div>
 
             @if (($tab ?? 'warga') === 'asli')

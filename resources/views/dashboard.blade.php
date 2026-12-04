@@ -82,7 +82,7 @@
             <div class="card" style="text-align:center;">
                 <div style="font-size:36px; margin-bottom:8px;">{{ $j['ikon'] ?? '♻️' }}</div>
                 <div style="font-weight:700; font-size:16px;">{{ number_format($j['kg'], 1) }} kg</div>
-                <div class="trash-tag {{ strtolower(str_replace(' ', '-', $j['kategori'])) }}" style="margin-top:6px;">{{ $j['kategori'] }}</div>
+                <div class="trash-tag {{ strtolower(str_replace(' ', '-', $j['kategori'])) }}" style="margin-top:6px;">{{ $j['nama'] }}</div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">{{ formatRupiah($j['nilai']) }}</div>
             </div>
         @endforeach
