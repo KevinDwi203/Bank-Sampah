@@ -94,9 +94,13 @@ class DashboardController extends Controller
     protected function getKomposisiJenis(): array
     {
         return Transaksi::selesai()
-            ->join('jenis_sampah', 'transaksi.jenis_id', '=', 'jenis_sampah.id')
-            ->selectRaw('jenis_sampah.nama, jenis_sampah.ikon, jenis_sampah.kategori, COALESCE(SUM(transaksi.berat_kg), 0) as kg, COALESCE(SUM(transaksi.total), 0) as nilai')
-            ->groupBy('jenis_sampah.id', 'jenis_sampah.nama', 'jenis_sampah.ikon', 'jenis_sampah.kategori')
+            ->leftJoin('jenis_sampah', 'transaksi.jenis_id', '=', 'jenis_sampah.id')
+            ->selectRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya') as nama,
+                COALESCE(jenis_sampah.ikon, '♻️') as ikon,
+                COALESCE(jenis_sampah.kategori, transaksi.nama_jenis, 'Lainnya') as kategori,
+                COALESCE(SUM(transaksi.berat_kg), 0) as kg,
+                COALESCE(SUM(transaksi.total), 0) as nilai")
+            ->groupByRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya'), COALESCE(jenis_sampah.ikon, '♻️'), COALESCE(jenis_sampah.kategori, transaksi.nama_jenis, 'Lainnya')")
             ->orderByDesc('kg')
             ->get()
             ->toArray();

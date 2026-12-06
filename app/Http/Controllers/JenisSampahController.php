@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\JenisSampah;
 use App\Models\LaporanItem;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class JenisSampahController extends Controller
 {
@@ -13,6 +14,7 @@ class JenisSampahController extends Controller
         $tab = $this->resolveTab($request->get('tab'));
 
         $jenisSampah = JenisSampah::query()
+            ->where('tipe', $tab)
             ->when($request->filled('status'), fn($q) => $q->where('aktif', $request->status === 'aktif'))
             ->when($request->filled('q'), fn($q) => $q->where(function ($sub) use ($request) {
                 $s = trim($request->q);
@@ -37,19 +39,32 @@ class JenisSampahController extends Controller
         $tab = $this->resolveTab($request->input('tab'));
 
         $request->validate([
-            'nama' => 'required|string|max:100|unique:jenis_sampah,nama',
-            'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode',
+            'nama' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('jenis_sampah', 'nama')->where(fn($q) => $q->where('tipe', $tab)),
+            ],
+            'kode' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('jenis_sampah', 'kode')->where(fn($q) => $q->where('tipe', $tab)),
+            ],
             'ikon' => 'nullable|string|max:10',
             'harga_asli_kg' => 'nullable|numeric|min:0',
             'harga_warga_kg' => 'nullable|numeric|min:0',
             'aktif' => 'boolean',
         ]);
 
+        $kode = $request->filled('kode') ? trim($request->kode) : null;
+
         JenisSampah::create([
-            'nama' => $request->nama,
-            'kode' => $request->kode,
+            'tipe' => $tab,
+            'nama' => trim($request->nama),
+            'kode' => $kode,
             'ikon' => $request->ikon ?: '♻️',
-            'kategori' => $request->nama,
+            'kategori' => trim($request->nama),
             'harga_asli_kg' => $tab === 'asli' ? (float) ($request->harga_asli_kg ?? 0) : 0,
             'harga_warga_kg' => $tab === 'warga' ? (float) ($request->harga_warga_kg ?? 0) : 0,
             'poin_kg' => 1,
@@ -57,38 +72,49 @@ class JenisSampahController extends Controller
         ]);
 
         return redirect()->route('jenis-sampah.index', ['tab' => $tab])
-            ->with('success', 'Jenis sampah berhasil ditambahkan dan disinkronkan ke kedua daftar harga');
+            ->with('success', 'Jenis sampah berhasil ditambahkan');
     }
 
     public function edit(Request $request, JenisSampah $jenisSampah)
     {
-        $tab = $this->resolveTab($request->get('tab'));
+        $tab = $jenisSampah->tipe ?: $this->resolveTab($request->get('tab'));
 
         return view('jenis-sampah.edit', compact('jenisSampah', 'tab'));
     }
 
     public function update(Request $request, JenisSampah $jenisSampah)
     {
-        $tab = $this->resolveTab($request->input('tab'));
+        $tab = $jenisSampah->tipe ?: $this->resolveTab($request->input('tab'));
 
         $request->validate([
-            'nama' => 'required|string|max:100|unique:jenis_sampah,nama,' . $jenisSampah->id,
-            'kode' => 'nullable|string|max:20|unique:jenis_sampah,kode,' . $jenisSampah->id,
+            'nama' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('jenis_sampah', 'nama')->where(fn($q) => $q->where('tipe', $tab))->ignore($jenisSampah->id),
+            ],
+            'kode' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('jenis_sampah', 'kode')->where(fn($q) => $q->where('tipe', $tab))->ignore($jenisSampah->id),
+            ],
             'ikon' => 'nullable|string|max:10',
             'harga_asli_kg' => 'nullable|numeric|min:0',
             'harga_warga_kg' => 'nullable|numeric|min:0',
             'aktif' => 'boolean',
         ]);
 
+        $kode = $request->filled('kode') ? trim($request->kode) : null;
+
         $payload = [
-            'nama' => $request->nama,
-            'kode' => $request->kode,
+            'nama' => trim($request->nama),
+            'kode' => $kode,
             'ikon' => $request->ikon ?: '♻️',
-            'kategori' => $request->nama,
+            'kategori' => trim($request->nama),
             'aktif' => $request->boolean('aktif'),
         ];
 
-        // Pisahkan pembaruan harga sesuai tab agar tidak saling menimpa
         if ($tab === 'asli') {
             $payload['harga_asli_kg'] = (float) ($request->harga_asli_kg ?? 0);
         } else {
@@ -108,8 +134,9 @@ class JenisSampahController extends Controller
             return back()->with('warning', 'Jenis sampah memiliki riwayat transaksi atau laporan. Status diubah menjadi tidak aktif.');
         }
 
+        $tab = $jenisSampah->tipe ?: 'warga';
         $jenisSampah->delete();
-        return back()->with('success', 'Jenis sampah berhasil dihapus');
+        return redirect()->route('jenis-sampah.index', ['tab' => $tab])->with('success', 'Jenis sampah berhasil dihapus');
     }
 
     protected function resolveTab(?string $tab): string

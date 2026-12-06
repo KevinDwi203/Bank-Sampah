@@ -76,8 +76,10 @@ Route::middleware('auth')->group(function () {
         // Nasabah
         Route::resource('nasabah', NasabahController::class);
 
-        // Transaksi / Setor Sampah ("transaksi/batch" harus sebelum resource)
+        // Transaksi / Setor Sampah ("transaksi/batch" & "transaksi/edit-harian" harus sebelum resource)
         Route::delete('transaksi/batch', [TransaksiController::class, 'destroyBatch'])->name('riwayat.batch.destroy');
+        Route::get('transaksi/edit-harian', [TransaksiController::class, 'editHarian'])->name('riwayat.editHarian');
+        Route::put('transaksi/edit-harian', [TransaksiController::class, 'updateHarian'])->name('riwayat.updateHarian');
         Route::resource('transaksi', TransaksiController::class)
             ->except(['edit', 'update'])
             ->names([

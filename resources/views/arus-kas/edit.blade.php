@@ -24,12 +24,12 @@
             <div class="form-group">
                 <label class="form-label">Kategori <span style="color:red">*</span></label>
                 <select class="form-control" name="kategori" required>
-                    <option value="pengeluaran_operasional" {{ old('kategori', $arusKas->kategori) === 'pengeluaran_operasional' ? 'selected' : '' }}>Pengeluaran Operasional</option>
-                    <option value="pembayaran_pengurus" {{ old('kategori', $arusKas->kategori) === 'pembayaran_pengurus' ? 'selected' : '' }}>Pembayaran Pengurus</option>
-                    <option value="pembelian_peralatan" {{ old('kategori', $arusKas->kategori) === 'pembelian_peralatan' ? 'selected' : '' }}>Pembelian Peralatan</option>
-                    <option value="biaya_transport" {{ old('kategori', $arusKas->kategori) === 'biaya_transport' ? 'selected' : '' }}>Biaya Transport</option>
-                    <option value="biaya_konsumsi" {{ old('kategori', $arusKas->kategori) === 'biaya_konsumsi' ? 'selected' : '' }}>Biaya Konsumsi</option>
-                    <option value="lainnya" {{ old('kategori', $arusKas->kategori) === 'lainnya' ? 'selected' : '' }}>Lainnya</option>
+                    @foreach ($kategoriOptions as $key => $label)
+                        <option value="{{ $key }}" {{ old('kategori', $arusKas->kategori) === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                    @if (!array_key_exists($arusKas->kategori, $kategoriOptions))
+                        <option value="{{ $arusKas->kategori }}" selected>{{ $arusKas->kategori_label }}</option>
+                    @endif
                 </select>
             </div>
 

@@ -13,6 +13,15 @@ class ArusKas extends Model
 
     protected $table = 'arus_kas';
 
+    public const KATEGORI_LIST = [
+        'pemasukan_petugas' => 'Pemasukan Petugas',
+        'pembayaran_nasabah' => 'Pembayaran Nasabah',
+        'pembayaran_pengurus' => 'Pembayaran Pengurus',
+        'biaya_operasional' => 'Biaya Operasional',
+        'biaya_konsumsi' => 'Biaya Konsumsi',
+        'lainnya' => 'Lainnya',
+    ];
+
     protected $fillable = [
         'tanggal',
         'keterangan',
@@ -22,6 +31,7 @@ class ArusKas extends Model
         'saldo',
         'catatan',
         'user_id',
+        'penarikan_id',
         'is_dummy',
     ];
 
@@ -39,6 +49,11 @@ class ArusKas extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function penarikan(): BelongsTo
+    {
+        return $this->belongsTo(Penarikan::class);
     }
 
     public function scopePeriode($query, $dari, $sampai)
@@ -69,14 +84,34 @@ class ArusKas extends Model
 
     public function getKategoriLabelAttribute(): string
     {
+        if (isset(self::KATEGORI_LIST[$this->kategori])) {
+            return self::KATEGORI_LIST[$this->kategori];
+        }
+
         return match ($this->kategori) {
-            'pengeluaran_operasional' => 'Pengeluaran Operasional',
-            'pembayaran_pengurus' => 'Pembayaran Pengurus',
+            'pengeluaran_operasional' => 'Biaya Operasional',
             'pembelian_peralatan' => 'Pembelian Peralatan',
             'biaya_transport' => 'Biaya Transport',
-            'biaya_konsumsi' => 'Biaya Konsumsi',
-            'lainnya' => 'Lainnya',
             default => $this->kategori,
         };
+    }
+
+    /**
+     * Hitung ulang kolom saldo beruntun mulai dari tanggal tertentu ke depan.
+     */
+    public static function recalculateSaldoFromDate(string $dariTanggal): void
+    {
+        $records = static::whereDate('tanggal', '>=', $dariTanggal)
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $saldo = (float) static::whereDate('tanggal', '<', $dariTanggal)->sum('masuk')
+            - (float) static::whereDate('tanggal', '<', $dariTanggal)->sum('keluar');
+
+        foreach ($records as $record) {
+            $saldo += (float) $record->masuk - (float) $record->keluar;
+            $record->update(['saldo' => $saldo]);
+        }
     }
 }

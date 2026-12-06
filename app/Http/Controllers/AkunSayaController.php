@@ -15,15 +15,16 @@ class AkunSayaController extends Controller
 
         abort_if(!$nasabah, 403, 'Akun ini belum dihubungkan dengan data nasabah. Hubungi petugas.');
 
-        // Setoran milik nasabah ini, digabung per jenis sampah (satu baris per jenis).
+        // Setoran milik nasabah ini, digabung per jenis sampah (termasuk item Lainnya yang jenis_id = null).
         $rows = Transaksi::selesai()
             ->where('transaksi.nasabah_id', $nasabah->id)
-            ->join('jenis_sampah', 'transaksi.jenis_id', '=', 'jenis_sampah.id')
-            ->selectRaw('jenis_sampah.nama, jenis_sampah.ikon,
+            ->leftJoin('jenis_sampah', 'transaksi.jenis_id', '=', 'jenis_sampah.id')
+            ->selectRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya') as nama,
+                COALESCE(jenis_sampah.ikon, '♻️') as ikon,
                 COALESCE(SUM(transaksi.berat_kg), 0) as total_kg,
-                COALESCE(SUM(transaksi.total), 0) as total_nilai')
-            ->groupBy('jenis_sampah.id', 'jenis_sampah.nama', 'jenis_sampah.ikon')
-            ->orderBy('jenis_sampah.nama')
+                COALESCE(SUM(transaksi.total), 0) as total_nilai")
+            ->groupByRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya'), COALESCE(jenis_sampah.ikon, '♻️')")
+            ->orderBy('nama')
             ->get();
 
         $setoran = $rows->map(function ($r) {
@@ -34,7 +35,6 @@ class AkunSayaController extends Controller
                 'nama' => $r->nama,
                 'ikon' => $r->ikon,
                 'total_kg' => $kg,
-                // harga warga/kg yang dipakai saat transaksi (rata-rata tertimbang bila pernah berubah)
                 'harga_kg' => $kg > 0 ? $nilai / $kg : null,
                 'total_nilai' => $nilai,
             ];
@@ -43,7 +43,7 @@ class AkunSayaController extends Controller
         $totalKg = $setoran->sum('total_kg');
         $totalNilai = $setoran->sum('total_nilai');
 
-        $hargaWarga = JenisSampah::aktif()->orderBy('kategori')->orderBy('nama')->get();
+        $hargaWarga = JenisSampah::aktif()->warga()->orderBy('nama')->get();
 
         return view('akun-saya', compact('nasabah', 'setoran', 'totalKg', 'totalNilai', 'hargaWarga'));
     }

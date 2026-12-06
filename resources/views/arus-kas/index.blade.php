@@ -30,16 +30,13 @@
         <div class="search-bar">
             <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="text" id="searchArusKas" placeholder="Cari keterangan..." value="{{ request('q') }}" oninput="scheduleFilterArusKas()" onkeydown="if(event.key==='Enter'){applyFilterArusKas()}">
+                <input type="text" id="searchArusKas" placeholder="Cari keterangan atau catatan..." value="{{ request('q') }}" oninput="scheduleFilterArusKas()" onkeydown="if(event.key==='Enter'){applyFilterArusKas()}">
             </div>
             <select class="form-control" style="width:auto; padding:8px 12px; font-size:13px;" id="filterKategori" onchange="applyFilterArusKas()">
                 <option value="">Semua Kategori</option>
-                <option value="pengeluaran_operasional" {{ request('kategori') === 'pengeluaran_operasional' ? 'selected' : '' }}>Pengeluaran Operasional</option>
-                <option value="pembayaran_pengurus" {{ request('kategori') === 'pembayaran_pengurus' ? 'selected' : '' }}>Pembayaran Pengurus</option>
-                <option value="pembelian_peralatan" {{ request('kategori') === 'pembelian_peralatan' ? 'selected' : '' }}>Pembelian Peralatan</option>
-                <option value="biaya_transport" {{ request('kategori') === 'biaya_transport' ? 'selected' : '' }}>Biaya Transport</option>
-                <option value="biaya_konsumsi" {{ request('kategori') === 'biaya_konsumsi' ? 'selected' : '' }}>Biaya Konsumsi</option>
-                <option value="lainnya" {{ request('kategori') === 'lainnya' ? 'selected' : '' }}>Lainnya</option>
+                @foreach ($kategoriOptions as $key => $label)
+                    <option value="{{ $key }}" {{ request('kategori') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
             </select>
         </div>
 
@@ -48,8 +45,9 @@
                 <thead>
                     <tr>
                         <th>Tanggal</th>
-                        <th>Keterangan</th>
                         <th>Kategori</th>
+                        <th>Keterangan</th>
+                        <th>Catatan</th>
                         <th class="text-right">Masuk</th>
                         <th class="text-right">Keluar</th>
                         <th class="text-right">Saldo</th>
@@ -60,8 +58,9 @@
                     @forelse ($arusKas as $ak)
                         <tr>
                             <td>{{ formatDate($ak->tanggal) }}</td>
-                            <td>{{ $ak->keterangan }}</td>
                             <td><span class="badge-status info">{{ $ak->kategori_label }}</span></td>
+                            <td>{{ $ak->keterangan }}</td>
+                            <td>{{ $ak->catatan ?: '-' }}</td>
                             <td class="text-right">{{ $ak->masuk > 0 ? formatRupiah($ak->masuk) : '-' }}</td>
                             <td class="text-right">{{ $ak->keluar > 0 ? formatRupiah($ak->keluar) : '-' }}</td>
                             <td class="text-right"><strong>{{ formatRupiah($ak->saldo) }}</strong></td>
@@ -77,7 +76,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">Tidak ada data arus kas</td>
+                            <td colspan="8" style="text-align:center; padding:40px; color:var(--text-muted);">Tidak ada data arus kas</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -13,6 +13,7 @@ class JenisSampah extends Model
     protected $table = 'jenis_sampah';
 
     protected $fillable = [
+        'tipe',
         'nama',
         'kode',
         'ikon',
@@ -41,6 +42,16 @@ class JenisSampah extends Model
     public function scopeAktif($query)
     {
         return $query->where('aktif', true);
+    }
+
+    public function scopeWarga($query)
+    {
+        return $query->where('tipe', 'warga');
+    }
+
+    public function scopeAsli($query)
+    {
+        return $query->where('tipe', 'asli');
     }
 
     public function scopeKategori($query, string $kategori)

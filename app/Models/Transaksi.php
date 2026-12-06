@@ -17,6 +17,7 @@ class Transaksi extends Model
         'kode',
         'nasabah_id',
         'jenis_id',
+        'nama_jenis',
         'berat_kg',
         'harga_asli_kg',
         'harga_warga_kg',
@@ -49,6 +50,11 @@ class Transaksi extends Model
     public function jenisSampah(): BelongsTo
     {
         return $this->belongsTo(JenisSampah::class, 'jenis_id');
+    }
+
+    public function getDisplayNamaJenisAttribute(): string
+    {
+        return $this->jenisSampah?->nama ?? $this->nama_jenis ?? 'Lainnya';
     }
 
     public function scopeSelesai($query)

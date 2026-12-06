@@ -145,13 +145,20 @@ class NasabahController extends Controller
             'status' => $request->status,
         ]);
 
-        // Selaraskan ke user account nasabah
+        // Selaraskan ke user account nasabah & arus kas penarikan
         User::withoutGlobalScopes()
             ->where('nasabah_id', $nasabah->id)
             ->update([
                 'nama' => $request->nama,
                 'telepon' => $request->telepon,
             ]);
+
+        $penarikanIds = $nasabah->penarikan()->pluck('id');
+        if ($penarikanIds->isNotEmpty()) {
+            \App\Models\ArusKas::withoutGlobalScopes()
+                ->whereIn('penarikan_id', $penarikanIds)
+                ->update(['keterangan' => "{$nasabah->nama} ({$nasabah->kode})"]);
+        }
 
         return redirect()->route('nasabah.index')->with('success', 'Data nasabah berhasil diperbarui');
     }

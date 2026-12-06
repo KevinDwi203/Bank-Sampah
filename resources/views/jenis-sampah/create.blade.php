@@ -39,7 +39,6 @@
                         <span class="input-icon">💰</span>
                         <input type="number" class="form-control" name="harga_asli_kg" required min="0" step="50" placeholder="Contoh: 3000" value="{{ old('harga_asli_kg') }}">
                     </div>
-                    <small style="color:var(--text-muted); font-size:12px;">Jenis sampah otomatis tampil juga di Daftar Harga ke Warga agar dapat diisi harga warganya.</small>
                 </div>
             @else
                 <div class="form-group">
@@ -48,7 +47,6 @@
                         <span class="input-icon">👥</span>
                         <input type="number" class="form-control" name="harga_warga_kg" required min="0" step="50" placeholder="Contoh: 1500" value="{{ old('harga_warga_kg') }}">
                     </div>
-                    <small style="color:var(--text-muted); font-size:12px;">Jenis sampah otomatis tampil juga di Daftar Harga Asli agar dapat diisi harga aslinya.</small>
                 </div>
             @endif
 

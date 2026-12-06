@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ArusKas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ArusKasController extends Controller
 {
@@ -37,7 +38,6 @@ class ArusKasController extends Controller
         $totalMasuk = (float) (clone $query)->sum('masuk');
         $totalKeluar = (float) (clone $query)->sum('keluar');
 
-        // Hitung saldo awal sebelum tanggal 'dari' hanya jika filter 'dari' diisi tanpa filter teks/kategori
         $saldoAwal = 0.0;
         if ($request->filled('dari') && !$request->filled('q') && !$request->filled('kategori')) {
             $saldoAwal = (float) ArusKas::whereDate('tanggal', '<', $request->dari)->sum('masuk')
@@ -50,12 +50,15 @@ class ArusKasController extends Controller
             'saldo_akhir' => $saldoAwal + $totalMasuk - $totalKeluar,
         ];
 
-        return view('arus-kas.index', compact('arusKas', 'stats'));
+        $kategoriOptions = ArusKas::KATEGORI_LIST;
+
+        return view('arus-kas.index', compact('arusKas', 'stats', 'kategoriOptions'));
     }
 
     public function create()
     {
-        return view('arus-kas.create');
+        $kategoriOptions = ArusKas::KATEGORI_LIST;
+        return view('arus-kas.create', compact('kategoriOptions'));
     }
 
     public function store(Request $request)
@@ -63,7 +66,7 @@ class ArusKasController extends Controller
         $request->validate([
             'tanggal' => 'required|date',
             'keterangan' => 'required|string|max:255',
-            'kategori' => 'required|in:pengeluaran_operasional,pembayaran_pengurus,pembelian_peralatan,biaya_transport,biaya_konsumsi,lainnya',
+            'kategori' => ['required', Rule::in(array_keys(ArusKas::KATEGORI_LIST))],
             'masuk' => 'nullable|numeric|min:0',
             'keluar' => 'nullable|numeric|min:0',
             'catatan' => 'nullable|string',
@@ -91,7 +94,7 @@ class ArusKasController extends Controller
                 'is_dummy' => $isDummy,
             ]);
 
-            $this->updateSaldoBerikutnya($request->tanggal);
+            ArusKas::recalculateSaldoFromDate($request->tanggal);
         });
 
         return redirect()->route('arus-kas.index')->with('success', 'Arus kas berhasil ditambahkan');
@@ -99,15 +102,18 @@ class ArusKasController extends Controller
 
     public function edit(ArusKas $arusKas)
     {
-        return view('arus-kas.edit', compact('arusKas'));
+        $kategoriOptions = ArusKas::KATEGORI_LIST;
+        return view('arus-kas.edit', compact('arusKas', 'kategoriOptions'));
     }
 
     public function update(Request $request, ArusKas $arusKas)
     {
+        $allowedKategori = array_unique(array_merge(array_keys(ArusKas::KATEGORI_LIST), [$arusKas->kategori]));
+
         $request->validate([
             'tanggal' => 'required|date',
             'keterangan' => 'required|string|max:255',
-            'kategori' => 'required|in:pengeluaran_operasional,pembayaran_pengurus,pembelian_peralatan,biaya_transport,biaya_konsumsi,lainnya',
+            'kategori' => ['required', Rule::in($allowedKategori)],
             'masuk' => 'nullable|numeric|min:0',
             'keluar' => 'nullable|numeric|min:0',
             'catatan' => 'nullable|string',
@@ -134,7 +140,7 @@ class ArusKasController extends Controller
                 'catatan' => $request->catatan,
             ]);
 
-            $this->updateSaldoBerikutnya($earliest);
+            ArusKas::recalculateSaldoFromDate($earliest);
         });
 
         return redirect()->route('arus-kas.index')->with('success', 'Arus kas berhasil diperbarui');
@@ -146,25 +152,9 @@ class ArusKasController extends Controller
 
         DB::transaction(function () use ($arusKas, $tanggal) {
             $arusKas->delete();
-            $this->updateSaldoBerikutnya($tanggal);
+            ArusKas::recalculateSaldoFromDate($tanggal);
         });
 
         return back()->with('success', 'Arus kas dihapus');
-    }
-
-    protected function updateSaldoBerikutnya(string $dariTanggal): void
-    {
-        $records = ArusKas::whereDate('tanggal', '>=', $dariTanggal)
-            ->orderBy('tanggal')
-            ->orderBy('id')
-            ->get();
-
-        $saldo = (float) ArusKas::whereDate('tanggal', '<', $dariTanggal)->sum('masuk')
-            - (float) ArusKas::whereDate('tanggal', '<', $dariTanggal)->sum('keluar');
-
-        foreach ($records as $record) {
-            $saldo += (float) $record->masuk - (float) $record->keluar;
-            $record->update(['saldo' => $saldo]);
-        }
     }
 }

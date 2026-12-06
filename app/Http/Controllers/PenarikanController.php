@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArusKas;
 use App\Models\Nasabah;
 use App\Models\Penarikan;
 use Illuminate\Http\Request;
@@ -85,10 +86,10 @@ class PenarikanController extends Controller
                     $lastNo = max($lastNo, (int) $num);
                 }
             }
-            $kode = 'WD' . str_pad((string)($lastNo + 1), 3, '0', STR_PAD_LEFT);
+            $kode = 'WD' . str_pad((string) ($lastNo + 1), 3, '0', STR_PAD_LEFT);
             $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
 
-            Penarikan::create([
+            $penarikan = Penarikan::create([
                 'kode' => $kode,
                 'nasabah_id' => $nasabah->id,
                 'jumlah' => $request->jumlah,
@@ -100,6 +101,7 @@ class PenarikanController extends Controller
             ]);
 
             $nasabah->decrement('saldo', $request->jumlah);
+            $this->syncArusKasForPenarikan($penarikan, $nasabah);
         });
 
         if ($error) {
@@ -139,6 +141,7 @@ class PenarikanController extends Controller
             }
 
             $penarikan->update(['status' => $newStatus]);
+            $this->syncArusKasForPenarikan($penarikan->fresh(), $nasabah);
         });
 
         if ($error) {
@@ -154,7 +157,43 @@ class PenarikanController extends Controller
             return back()->with('error', 'Penarikan yang sudah selesai tidak bisa dihapus. Batalkan terlebih dahulu.');
         }
 
-        $penarikan->delete();
+        $tanggal = $penarikan->tanggal ? $penarikan->tanggal->format('Y-m-d') : now()->format('Y-m-d');
+
+        DB::transaction(function () use ($penarikan, $tanggal) {
+            ArusKas::withoutGlobalScopes()->where('penarikan_id', $penarikan->id)->delete();
+            $penarikan->delete();
+            ArusKas::recalculateSaldoFromDate($tanggal);
+        });
+
         return back()->with('success', 'Penarikan dihapus');
+    }
+
+    /**
+     * Sinkronkan penarikan ke tabel Arus Kas ketika status = 'Selesai'.
+     */
+    protected function syncArusKasForPenarikan(Penarikan $penarikan, Nasabah $nasabah): void
+    {
+        $tanggal = $penarikan->tanggal ? $penarikan->tanggal->format('Y-m-d') : now()->format('Y-m-d');
+
+        if ($penarikan->status === 'Selesai') {
+            ArusKas::withoutGlobalScopes()->updateOrCreate(
+                ['penarikan_id' => $penarikan->id],
+                [
+                    'tanggal' => $tanggal,
+                    'kategori' => 'pembayaran_nasabah',
+                    'keterangan' => "{$nasabah->nama} ({$nasabah->kode})",
+                    'catatan' => $penarikan->metode,
+                    'masuk' => 0,
+                    'keluar' => $penarikan->jumlah,
+                    'saldo' => 0,
+                    'user_id' => auth()->id(),
+                    'is_dummy' => (bool) $penarikan->is_dummy,
+                ]
+            );
+        } else {
+            ArusKas::withoutGlobalScopes()->where('penarikan_id', $penarikan->id)->delete();
+        }
+
+        ArusKas::recalculateSaldoFromDate($tanggal);
     }
 }

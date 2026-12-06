@@ -58,7 +58,7 @@
                             <td>{{ formatDate($tr->tanggal) }}</td>
                             <td>
                                 <span class="trash-tag {{ strtolower(str_replace(' ', '-', $tr->jenisSampah->kategori ?? 'lainnya')) }}">
-                                    {{ $tr->jenisSampah->ikon ?? '♻️' }} {{ $tr->jenisSampah->nama }}
+                                    {{ $tr->jenisSampah->ikon ?? '♻️' }} {{ $tr->jenisSampah->nama ?? $tr->nama_jenis ?? 'Lainnya' }}
                                 </span>
                             </td>
                             <td>{{ number_format($tr->berat_kg, 2) }} kg</td>

@@ -215,6 +215,15 @@
                                                 👁️
                                             </button>
 
+                                            @if ($row['nasabah'])
+                                                <a href="{{ route('riwayat.editHarian', ['nasabah_id' => $row['nasabah']->id, 'tanggal' => $table['tanggal']]) }}"
+                                                   class="btn-icon-sm"
+                                                   title="Edit Setoran Nasabah Ini"
+                                                   style="text-decoration:none;">
+                                                    ✏️
+                                                </a>
+                                            @endif
+
                                             @if (auth()->user()?->role === 'Administrator')
                                                 <form action="{{ route('riwayat.batch.destroy') }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus seluruh setoran {{ $row['nasabah']->nama ?? 'nasabah' }} pada tanggal ini?')">
                                                     @csrf

@@ -24,12 +24,9 @@
             <div class="form-group">
                 <label class="form-label">Kategori <span style="color:red">*</span></label>
                 <select class="form-control" name="kategori" required>
-                    <option value="pengeluaran_operasional">Pengeluaran Operasional</option>
-                    <option value="pembayaran_pengurus">Pembayaran Pengurus</option>
-                    <option value="pembelian_peralatan">Pembelian Peralatan</option>
-                    <option value="biaya_transport">Biaya Transport</option>
-                    <option value="biaya_konsumsi">Biaya Konsumsi</option>
-                    <option value="lainnya">Lainnya</option>
+                    @foreach ($kategoriOptions as $key => $label)
+                        <option value="{{ $key }}" {{ old('kategori') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
 

@@ -7,8 +7,8 @@ use App\Models\Transaksi;
 use App\Models\JenisSampah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class TransaksiController extends Controller
 {
@@ -17,7 +17,6 @@ class TransaksiController extends Controller
         $page = (int) $request->get('page', 1);
         $perPage = 5; // 5 tanggal pembukuan per halaman
 
-        // Base query transaksi dengan filter
         $baseQuery = Transaksi::query();
 
         if ($request->filled('q')) {
@@ -34,7 +33,11 @@ class TransaksiController extends Controller
         }
 
         if ($request->filled('jenis')) {
-            $baseQuery->whereHas('jenisSampah', fn($q) => $q->where('nama', $request->jenis));
+            $jenisFilter = $request->jenis;
+            $baseQuery->where(function ($q) use ($jenisFilter) {
+                $q->whereHas('jenisSampah', fn($qj) => $qj->where('nama', $jenisFilter))
+                    ->orWhere('nama_jenis', $jenisFilter);
+            });
         }
 
         if ($request->filled('status')) {
@@ -49,7 +52,6 @@ class TransaksiController extends Controller
             $baseQuery->whereDate('tanggal', '<=', $request->sampai);
         }
 
-        // Ambil daftar tanggal unik yang memiliki transaksi sesuai filter
         $distinctDates = (clone $baseQuery)
             ->select('tanggal')
             ->distinct()
@@ -84,7 +86,6 @@ class TransaksiController extends Controller
         $dateTables = [];
 
         if ($currentDates->isNotEmpty()) {
-            // Ambil seluruh transaksi untuk tanggal-tanggal di halaman ini sesuai filter
             $transaksis = (clone $baseQuery)
                 ->with(['nasabah', 'jenisSampah'])
                 ->where(function ($q) use ($currentDates) {
@@ -103,7 +104,6 @@ class TransaksiController extends Controller
                 $trForDate = $groupedByDate->get($dateStr, collect());
                 if ($trForDate->isEmpty()) continue;
 
-                // Kelompokkan per nasabah di tanggal ini
                 $groupedByNasabah = $trForDate->groupBy('nasabah_id');
 
                 $rowsForDate = [];
@@ -129,6 +129,7 @@ class TransaksiController extends Controller
                         $nasabahBerat += $berat;
                         $nasabahSaldo += $total;
 
+                        $namaJenis = $tr->jenisSampah?->nama ?? $tr->nama_jenis ?? 'Lainnya';
                         $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
                         if (!$kode && $tr->jenisSampah) {
                             $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
@@ -139,7 +140,7 @@ class TransaksiController extends Controller
                             $sumKgDate[$kode] += $berat;
                         } else {
                             $lainnyaList[] = [
-                                'nama' => $tr->jenisSampah->nama ?? 'Lainnya',
+                                'nama' => $namaJenis,
                                 'berat' => $berat,
                                 'total' => $total,
                             ];
@@ -148,7 +149,7 @@ class TransaksiController extends Controller
                         $cleanItems[] = [
                             'id' => $tr->id,
                             'kode' => $tr->kode,
-                            'nama_jenis' => $tr->jenisSampah->nama ?? 'Lainnya',
+                            'nama_jenis' => $namaJenis,
                             'ikon' => $tr->jenisSampah->ikon ?? '♻️',
                             'berat_kg' => $berat,
                             'harga_warga_kg' => (float) $tr->harga_warga_kg,
@@ -208,7 +209,7 @@ class TransaksiController extends Controller
         );
 
         $transaksi = $paginatedDates;
-        $jenisSampah = JenisSampah::aktif()->orderBy('nama')->get();
+        $jenisSampah = JenisSampah::aktif()->warga()->orderBy('nama')->get();
         $stats = $this->getStatsHariIni();
 
         return view('transaksi.index', compact(
@@ -235,13 +236,151 @@ class TransaksiController extends Controller
     public function create()
     {
         Nasabah::perbaruiStatusJikaPerlu();
-        $nasabah = Nasabah::orderBy('nama')->get();
-        $jenisSampah = JenisSampah::aktif()->orderBy('kategori')->orderBy('nama')->get();
+        $nasabah = $this->getNasabahSortedByNomorKartu();
+        $jenisSampah = JenisSampah::aktif()->warga()->orderBy('nama')->get();
 
         return view('transaksi.create', compact('nasabah', 'jenisSampah'));
     }
 
     public function store(Request $request)
+    {
+        [$validItems, $lainnyaItems, $errorRedirect] = $this->validateAndExtractPayload($request);
+        if ($errorRedirect !== null) {
+            return $errorRedirect;
+        }
+
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+
+        DB::transaction(function () use ($request, $validItems, $lainnyaItems, $isDummy) {
+            $nasabah = Nasabah::lockForUpdate()->findOrFail($request->nasabah_id);
+            $this->saveTransaksiItems(
+                $nasabah,
+                $request->tanggal,
+                $request->catatan,
+                'Selesai',
+                $validItems,
+                $lainnyaItems,
+                $isDummy
+            );
+        });
+
+        return redirect()
+            ->route('riwayat.index')
+            ->with('success', 'Setoran berhasil disimpan');
+    }
+
+    public function editHarian(Request $request)
+    {
+        $nasabahId = (int) $request->get('nasabah_id');
+        $tanggal = (string) $request->get('tanggal');
+
+        $selectedNasabah = Nasabah::findOrFail($nasabahId);
+        $existingTransaksis = Transaksi::with('jenisSampah')
+            ->where('nasabah_id', $nasabahId)
+            ->whereDate('tanggal', $tanggal)
+            ->orderBy('id')
+            ->get();
+
+        abort_if($existingTransaksis->isEmpty(), 404, 'Data setoran nasabah pada tanggal ini tidak ditemukan.');
+
+        $usedJenisIds = $existingTransaksis->pluck('jenis_id')->filter()->unique()->all();
+        $jenisSampah = JenisSampah::where(fn($q) => $q->where('tipe', 'warga')->where('aktif', true))
+            ->when(!empty($usedJenisIds), fn($q) => $q->orWhereIn('id', $usedJenisIds))
+            ->orderBy('nama')
+            ->get();
+
+        $existingByJenis = [];
+        $lainnyaItems = [];
+        foreach ($existingTransaksis as $tr) {
+            if ($tr->jenis_id) {
+                $existingByJenis[$tr->jenis_id] = ($existingByJenis[$tr->jenis_id] ?? 0) + (float) $tr->berat_kg;
+            } else {
+                $lainnyaItems[] = [
+                    'jenis' => $tr->nama_jenis ?? '',
+                    'berat_kg' => (float) $tr->berat_kg,
+                    'harga_kg' => (float) $tr->harga_warga_kg,
+                ];
+            }
+        }
+
+        $nasabah = $this->getNasabahSortedByNomorKartu();
+        $oldIds = $existingTransaksis->pluck('id')->all();
+        $catatan = $existingTransaksis->pluck('catatan')->filter()->first() ?? '';
+        $status = $existingTransaksis->first()->status ?? 'Selesai';
+
+        return view('transaksi.edit', compact(
+            'selectedNasabah',
+            'nasabah',
+            'tanggal',
+            'jenisSampah',
+            'existingByJenis',
+            'lainnyaItems',
+            'oldIds',
+            'catatan',
+            'status'
+        ));
+    }
+
+    public function updateHarian(Request $request)
+    {
+        $request->validate([
+            'old_ids' => 'required|array|min:1',
+            'old_ids.*' => 'exists:transaksi,id',
+            'status' => 'nullable|in:Pending,Selesai,Dibatalkan',
+        ]);
+
+        [$validItems, $lainnyaItems, $errorRedirect] = $this->validateAndExtractPayload($request);
+        if ($errorRedirect !== null) {
+            return $errorRedirect;
+        }
+
+        $status = $request->input('status', 'Selesai');
+        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+
+        DB::transaction(function () use ($request, $validItems, $lainnyaItems, $status, $isDummy) {
+            $oldTransaksis = Transaksi::whereIn('id', $request->old_ids)->get();
+            $affectedIds = $oldTransaksis->pluck('nasabah_id')->push((int) $request->nasabah_id)->unique()->filter();
+            $nasabahs = Nasabah::lockForUpdate()->whereIn('id', $affectedIds)->get()->keyBy('id');
+
+            foreach ($oldTransaksis as $tr) {
+                if ($tr->status === 'Selesai' && isset($nasabahs[$tr->nasabah_id])) {
+                    $n = $nasabahs[$tr->nasabah_id];
+                    $n->saldo = max(0, (float) $n->saldo - (float) $tr->total);
+                    $n->poin = max(0, (int) $n->poin - (int) $tr->poin_dapat);
+                }
+            }
+
+            Transaksi::whereIn('id', $request->old_ids)->delete();
+
+            foreach ($nasabahs as $n) {
+                $n->save();
+            }
+
+            $targetNasabah = $nasabahs[(int) $request->nasabah_id] ?? Nasabah::lockForUpdate()->findOrFail($request->nasabah_id);
+
+            $this->saveTransaksiItems(
+                $targetNasabah,
+                $request->tanggal,
+                $request->catatan,
+                $status,
+                $validItems,
+                $lainnyaItems,
+                $isDummy
+            );
+
+            foreach ($nasabahs as $n) {
+                if ((int) $n->id !== (int) $targetNasabah->id) {
+                    $n->updateStatusOtomatis();
+                }
+            }
+        });
+
+        return redirect()
+            ->route('riwayat.index')
+            ->with('success', 'Data setoran nasabah berhasil diperbarui');
+    }
+
+    protected function validateAndExtractPayload(Request $request): array
     {
         $request->validate([
             'nasabah_id' => 'required|exists:nasabah,id',
@@ -256,151 +395,154 @@ class TransaksiController extends Controller
             'lainnya.jenis' => 'nullable|string|max:100',
             'lainnya.berat_kg' => 'nullable|numeric|min:0',
             'lainnya.harga_kg' => 'nullable|numeric|min:0',
+
+            'lainnya_items' => 'nullable|array',
+            'lainnya_items.*.jenis' => 'nullable|string|max:100',
+            'lainnya_items.*.berat_kg' => 'nullable|numeric|min:0',
+            'lainnya_items.*.harga_kg' => 'nullable|numeric|min:0',
         ]);
 
         $validItems = collect($request->input('items', []))
-            ->filter(function ($item) {
-                return isset($item['berat_kg'])
-                    && is_numeric($item['berat_kg'])
-                    && (float) $item['berat_kg'] > 0;
-            })
-            ->map(function ($item) {
-                return [
-                    'jenis_id' => $item['jenis_id'],
-                    'berat_kg' => (float) $item['berat_kg'],
-                ];
-            })
+            ->filter(fn($item) => isset($item['berat_kg']) && is_numeric($item['berat_kg']) && (float) $item['berat_kg'] > 0)
+            ->map(fn($item) => [
+                'jenis_id' => (int) $item['jenis_id'],
+                'berat_kg' => (float) $item['berat_kg'],
+            ])
             ->values();
 
-        $hasLainnyaAny = $request->filled('lainnya.jenis')
-            || (float) ($request->input('lainnya.berat_kg') ?? 0) > 0;
-
-        $hasLainnya = $request->filled('lainnya.jenis')
-            && $request->filled('lainnya.berat_kg')
-            && $request->filled('lainnya.harga_kg')
-            && (float) $request->input('lainnya.berat_kg') > 0;
-
-        if ($hasLainnyaAny && !$hasLainnya) {
-            return back()
-                ->withErrors([
-                    'lainnya' => 'Untuk jenis sampah lainnya, isi nama jenis, berat (> 0), dan harga/kg secara lengkap.'
-                ])
-                ->withInput();
+        $rawLainnya = $request->input('lainnya_items', []);
+        if (empty($rawLainnya) && $request->has('lainnya')) {
+            $rawLainnya = [$request->input('lainnya')];
         }
 
-        if ($validItems->isEmpty() && !$hasLainnya) {
-            return back()
-                ->withErrors([
-                    'items' => 'Minimal satu berat harus lebih dari 0'
-                ])
-                ->withInput();
+        $validLainnya = [];
+        foreach ($rawLainnya as $l) {
+            $nama = trim((string) ($l['jenis'] ?? ''));
+            $berat = (float) ($l['berat_kg'] ?? 0);
+            $hasHarga = isset($l['harga_kg']) && $l['harga_kg'] !== '' && is_numeric($l['harga_kg']);
+            $harga = $hasHarga ? (float) $l['harga_kg'] : null;
+
+            if ($nama === '' && $berat <= 0) {
+                continue;
+            }
+
+            if ($nama === '' || $berat <= 0 || $harga === null) {
+                return [
+                    collect(),
+                    [],
+                    back()
+                        ->withErrors(['lainnya' => 'Untuk jenis sampah lainnya, isi nama jenis, berat (> 0), dan harga/kg secara lengkap.'])
+                        ->withInput(),
+                ];
+            }
+
+            $validLainnya[] = [
+                'jenis' => $nama,
+                'berat_kg' => $berat,
+                'harga_kg' => $harga,
+            ];
         }
 
-        $isDummy = auth()->check() ? (bool) auth()->user()->is_dummy : false;
+        if ($validItems->isEmpty() && empty($validLainnya)) {
+            return [
+                collect(),
+                [],
+                back()
+                    ->withErrors(['items' => 'Minimal satu berat harus lebih dari 0'])
+                    ->withInput(),
+            ];
+        }
 
-        DB::transaction(function () use ($request, $validItems, $hasLainnya, $isDummy) {
-            $nasabah = Nasabah::lockForUpdate()->findOrFail($request->nasabah_id);
+        return [$validItems, $validLainnya, null];
+    }
 
-            $totalSaldo = 0;
-            $sequence = $this->lastSequence();
-            $totalPoin = 0;
+    protected function saveTransaksiItems(
+        Nasabah $nasabah,
+        string $tanggal,
+        ?string $catatan,
+        string $status,
+        Collection $validItems,
+        array $lainnyaItems,
+        bool $isDummy
+    ): void {
+        $totalSaldo = 0.0;
+        $totalPoin = 0;
+        $sequence = $this->lastSequence();
 
-            foreach ($validItems as $item) {
-                $jenis = JenisSampah::findOrFail($item['jenis_id']);
+        foreach ($validItems as $item) {
+            $jenis = JenisSampah::findOrFail($item['jenis_id']);
+            $total = $item['berat_kg'] * (float) $jenis->harga_warga_kg;
+            $poinDapat = (int) floor((float) $jenis->poin_kg * $item['berat_kg']);
+            $kode = 'TR' . str_pad((string) (++$sequence), 3, '0', STR_PAD_LEFT);
 
-                $total = $item['berat_kg'] * $jenis->harga_warga_kg;
-                $poinDapat = floor($jenis->poin_kg * $item['berat_kg']);
+            Transaksi::create([
+                'kode' => $kode,
+                'nasabah_id' => $nasabah->id,
+                'jenis_id' => $jenis->id,
+                'nama_jenis' => null,
+                'berat_kg' => $item['berat_kg'],
+                'harga_asli_kg' => $jenis->harga_asli_kg,
+                'harga_warga_kg' => $jenis->harga_warga_kg,
+                'total' => $total,
+                'poin_dapat' => $poinDapat,
+                'catatan' => $catatan,
+                'tanggal' => $tanggal,
+                'status' => $status,
+                'is_dummy' => $isDummy,
+            ]);
 
-                $kode = 'TR' . str_pad(
-                    (string) (++$sequence),
-                    3,
-                    '0',
-                    STR_PAD_LEFT
-                );
-
-                Transaksi::create([
-                    'kode' => $kode,
-                    'nasabah_id' => $nasabah->id,
-                    'jenis_id' => $jenis->id,
-                    'berat_kg' => $item['berat_kg'],
-                    'harga_asli_kg' => $jenis->harga_asli_kg,
-                    'harga_warga_kg' => $jenis->harga_warga_kg,
-                    'total' => $total,
-                    'poin_dapat' => $poinDapat,
-                    'catatan' => $request->catatan,
-                    'tanggal' => $request->tanggal,
-                    'status' => 'Selesai',
-                    'is_dummy' => $isDummy,
-                ]);
-
+            if ($status === 'Selesai') {
                 $totalSaldo += $total;
                 $totalPoin += $poinDapat;
             }
+        }
 
-            if ($hasLainnya) {
-                $lainnya = $request->lainnya;
+        // Menu Lainnya bersifat opsional & tidak dimasukkan ke master JenisSampah (jenis_id = null)
+        foreach ($lainnyaItems as $lainnya) {
+            $hargaWarga = (float) $lainnya['harga_kg'];
+            $beratLainnya = (float) $lainnya['berat_kg'];
+            $total = $beratLainnya * $hargaWarga;
+            $poinDapat = (int) floor($beratLainnya);
+            $kode = 'TR' . str_pad((string) (++$sequence), 3, '0', STR_PAD_LEFT);
 
-                $hargaWarga = (float) $lainnya['harga_kg'];
-                $beratLainnya = (float) $lainnya['berat_kg'];
+            Transaksi::create([
+                'kode' => $kode,
+                'nasabah_id' => $nasabah->id,
+                'jenis_id' => null,
+                'nama_jenis' => $lainnya['jenis'],
+                'berat_kg' => $beratLainnya,
+                'harga_asli_kg' => $hargaWarga,
+                'harga_warga_kg' => $hargaWarga,
+                'total' => $total,
+                'poin_dapat' => $poinDapat,
+                'catatan' => $catatan,
+                'tanggal' => $tanggal,
+                'status' => $status,
+                'is_dummy' => $isDummy,
+            ]);
 
-                $total = $beratLainnya * $hargaWarga;
-                $poinDapat = floor($beratLainnya);
-
-                $kode = 'TR' . str_pad(
-                    (string) (++$sequence),
-                    3,
-                    '0',
-                    STR_PAD_LEFT
-                );
-
-                $jenisLainnya = JenisSampah::firstOrCreate(
-                    ['nama' => $lainnya['jenis']],
-                    [
-                        'kode' => Str::upper(Str::slug($lainnya['jenis'])),
-                        'ikon' => '♻️',
-                        'kategori' => 'Lainnya',
-                        'harga_asli_kg' => $hargaWarga,
-                        'harga_warga_kg' => $hargaWarga,
-                        'poin_kg' => 1,
-                        'aktif' => true,
-                    ]
-                );
-
-                if (!$jenisLainnya->wasRecentlyCreated) {
-                    $jenisLainnya->update([
-                        'harga_asli_kg' => $hargaWarga,
-                        'harga_warga_kg' => $hargaWarga,
-                        'aktif' => true,
-                    ]);
-                }
-
-                Transaksi::create([
-                    'kode' => $kode,
-                    'nasabah_id' => $nasabah->id,
-                    'jenis_id' => $jenisLainnya->id,
-                    'berat_kg' => $beratLainnya,
-                    'harga_asli_kg' => $hargaWarga,
-                    'harga_warga_kg' => $hargaWarga,
-                    'total' => $total,
-                    'poin_dapat' => $poinDapat,
-                    'catatan' => $request->catatan,
-                    'tanggal' => $request->tanggal,
-                    'status' => 'Selesai',
-                    'is_dummy' => $isDummy,
-                ]);
-
+            if ($status === 'Selesai') {
                 $totalSaldo += $total;
                 $totalPoin += $poinDapat;
             }
+        }
 
+        if ($totalSaldo > 0) {
             $nasabah->increment('saldo', $totalSaldo);
-            $nasabah->increment('poin', (int) $totalPoin);
-            $nasabah->updateStatusOtomatis();
-        });
+        }
+        if ($totalPoin > 0) {
+            $nasabah->increment('poin', $totalPoin);
+        }
+        $nasabah->updateStatusOtomatis();
+    }
 
-        return redirect()
-            ->route('riwayat.index')
-            ->with('success', 'Setoran berhasil disimpan');
+    protected function getNasabahSortedByNomorKartu(): Collection
+    {
+        return Nasabah::all()->sort(function ($a, $b) {
+            $ka = (string) ($a->nomor_kartu ?? $a->kode ?? '');
+            $kb = (string) ($b->nomor_kartu ?? $b->kode ?? '');
+            return strnatcasecmp($ka, $kb);
+        })->values();
     }
 
     /**

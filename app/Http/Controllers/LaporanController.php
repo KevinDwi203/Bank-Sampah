@@ -62,7 +62,7 @@ class LaporanController extends Controller
 
     public function create()
     {
-        $jenisSampah = JenisSampah::aktif()->orderBy('kategori')->orderBy('nama')->get();
+        $jenisSampah = JenisSampah::aktif()->asli()->orderBy('nama')->get();
         $nextKode = $this->generateNextKode();
 
         return view('laporan.create', compact('jenisSampah', 'nextKode'));
@@ -120,9 +120,10 @@ class LaporanController extends Controller
     {
         $laporan->load('items');
         $usedIds = $laporan->items->pluck('jenis_id')->filter()->all();
-        $jenisSampah = JenisSampah::where('aktif', true)
+        $jenisSampah = JenisSampah::where(function ($q) {
+            $q->where('tipe', 'asli')->where('aktif', true);
+        })
             ->when(!empty($usedIds), fn($q) => $q->orWhereIn('id', $usedIds))
-            ->orderBy('kategori')
             ->orderBy('nama')
             ->get();
         $existingItems = $laporan->items->keyBy('jenis_id');
@@ -365,7 +366,7 @@ class LaporanController extends Controller
                     $beratPerJenis[$kode] += $berat;
                 } else {
                     $lainnyaList[] = [
-                        'nama' => $tr->jenisSampah->nama ?? 'Lainnya',
+                        'nama' => $tr->jenisSampah?->nama ?? $tr->nama_jenis ?? 'Lainnya',
                         'berat' => $berat,
                         'total' => $total,
                     ];

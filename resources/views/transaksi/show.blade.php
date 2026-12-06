@@ -15,7 +15,7 @@
                 <div><span style="color:var(--text-muted); font-size:12px;">Nasabah</span><br><strong>{{ $transaksi->nasabah->nama }} ({{ $transaksi->nasabah->kode }})</strong></div>
                 <div><span style="color:var(--text-muted); font-size:12px;">Jenis Sampah</span><br>
                     <span class="trash-tag {{ strtolower(str_replace(' ', '-', $transaksi->jenisSampah->kategori ?? 'lainnya')) }}">
-                        {{ $transaksi->jenisSampah->ikon ?? '♻️' }} {{ $transaksi->jenisSampah->nama }}
+                        {{ $transaksi->jenisSampah->ikon ?? '♻️' }} {{ $transaksi->jenisSampah->nama ?? $transaksi->nama_jenis ?? 'Lainnya' }}
                     </span>
                 </div>
                 <div><span style="color:var(--text-muted); font-size:12px;">Berat</span><br><strong>{{ number_format($transaksi->berat_kg, 2) }} kg</strong></div>

@@ -8,11 +8,11 @@
     <div class="harga-tabs-bar" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
         <a href="{{ route('jenis-sampah.index', array_filter(['tab' => 'warga', 'q' => request('q'), 'status' => request('status')])) }}"
            class="harga-tab-btn {{ $tab === 'warga' ? 'active' : '' }}">
-            <span>👥</span> Daftar Harga ke Warga
+            <span>👥</span> Harga Sampah ke Warga
         </a>
         <a href="{{ route('jenis-sampah.index', array_filter(['tab' => 'asli', 'q' => request('q'), 'status' => request('status')])) }}"
            class="harga-tab-btn {{ $tab === 'asli' ? 'active' : '' }}">
-            <span>💰</span> Daftar Harga Asli
+            <span>💰</span> Harga Sampah Asli
         </a>
     </div>
 
@@ -20,9 +20,9 @@
         <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <div class="card-title">
                 @if ($tab === 'asli')
-                    <span>💰</span> Daftar Harga Asli (Penjualan / Laporan)
+                    <span>💰</span> Harga Sampah Asli (Penjualan / Laporan)
                 @else
-                    <span>👥</span> Daftar Harga ke Warga (Setoran Nasabah)
+                    <span>👥</span> Harga Sampah ke Warga (Setoran Nasabah)
                 @endif
             </div>
             <a href="{{ route('jenis-sampah.create', ['tab' => $tab]) }}" class="btn btn-primary">＋ Tambah Jenis</a>
