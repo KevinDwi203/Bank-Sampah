@@ -66,22 +66,7 @@ class TransaksiController extends Controller
         $totalDates = $distinctDates->count();
         $currentDates = $distinctDates->forPage($page, $perPage);
 
-        $urutanJenis = ['GP', 'BP', 'KD', 'KL', 'GB', 'BE1', 'BE2', 'DP', 'HVS', 'KB', 'BU', 'PK', 'AL'];
-        $namaMap = [
-            'Gelas Plastik' => 'GP',
-            'Botol Plastik' => 'BP',
-            'Kardus' => 'KD',
-            'Kaleng' => 'KL',
-            'Gebrus' => 'GB',
-            'Besi 1' => 'BE1',
-            'Besi 2' => 'BE2',
-            'Duplek' => 'DP',
-            'Kertas HVS' => 'HVS',
-            'Kertas Buram' => 'KB',
-            'Buku' => 'BU',
-            'Plastik Keras' => 'PK',
-            'Aluminium' => 'AL',
-        ];
+        $urutanJenis = JenisSampah::MATRIX_KODES;
 
         $dateTables = [];
 
@@ -130,10 +115,7 @@ class TransaksiController extends Controller
                         $nasabahSaldo += $total;
 
                         $namaJenis = $tr->jenisSampah?->nama ?? $tr->nama_jenis ?? 'Lainnya';
-                        $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
-                        if (!$kode && $tr->jenisSampah) {
-                            $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
-                        }
+                        $kode = JenisSampah::resolveMatrixKode($tr->jenisSampah?->kode, $namaJenis);
 
                         if ($kode && in_array($kode, $urutanJenis, true)) {
                             $beratPerJenis[$kode] += $berat;

@@ -12,6 +12,56 @@ class JenisSampah extends Model
 
     protected $table = 'jenis_sampah';
 
+    public const MATRIX_KODES = ['GP', 'BP', 'KD', 'KL', 'GB', 'BE1', 'BE2', 'DP', 'HVS', 'KB', 'BU', 'PK', 'AL'];
+
+    /**
+     * Memetakan kode/nama jenis sampah ke salah satu kode kolom matriks standar (GP..AL).
+     */
+    public static function resolveMatrixKode(?string $kode, ?string $nama): ?string
+    {
+        $compactKode = strtoupper((string) preg_replace('/[^a-zA-Z0-9]/', '', (string) $kode));
+        $kodeAliases = [
+            'GP' => 'GP',
+            'BP' => 'BP',
+            'KD' => 'KD',
+            'KL' => 'KL',
+            'GB' => 'GB',
+            'BE1' => 'BE1', 'B1' => 'BE1', 'BS1' => 'BE1', 'BESI1' => 'BE1', 'BEI' => 'BE1',
+            'BE2' => 'BE2', 'B2' => 'BE2', 'BS2' => 'BE2', 'BESI2' => 'BE2', 'BEII' => 'BE2',
+            'DP' => 'DP',
+            'HVS' => 'HVS',
+            'KB' => 'KB',
+            'BU' => 'BU',
+            'PK' => 'PK',
+            'AL' => 'AL',
+        ];
+
+        if ($compactKode !== '' && isset($kodeAliases[$compactKode])) {
+            return $kodeAliases[$compactKode];
+        }
+
+        $cleanNama = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $nama)));
+        $compactNama = (string) preg_replace('/[^a-z0-9]/', '', $cleanNama);
+
+        $namaAliases = [
+            'gelas plastik' => 'GP', 'gelasplastik' => 'GP',
+            'botol plastik' => 'BP', 'botolplastik' => 'BP',
+            'kardus' => 'KD',
+            'kaleng' => 'KL',
+            'gebrus' => 'GB',
+            'besi 1' => 'BE1', 'besi1' => 'BE1', 'besi i' => 'BE1', 'besisatu' => 'BE1', 'besi satu' => 'BE1',
+            'besi 2' => 'BE2', 'besi2' => 'BE2', 'besi ii' => 'BE2', 'besidua' => 'BE2', 'besi dua' => 'BE2',
+            'duplek' => 'DP', 'dupleks' => 'DP', 'duplex' => 'DP',
+            'kertas hvs' => 'HVS', 'kertashvs' => 'HVS', 'hvs' => 'HVS',
+            'kertas buram' => 'KB', 'kertasburam' => 'KB', 'buram' => 'KB',
+            'buku' => 'BU',
+            'plastik keras' => 'PK', 'plastikkeras' => 'PK',
+            'aluminium' => 'AL', 'alumunium' => 'AL',
+        ];
+
+        return $namaAliases[$cleanNama] ?? $namaAliases[$compactNama] ?? null;
+    }
+
     protected $fillable = [
         'tipe',
         'nama',

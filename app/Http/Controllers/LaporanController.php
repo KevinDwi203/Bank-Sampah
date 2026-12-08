@@ -291,22 +291,7 @@ class LaporanController extends Controller
         $tahun = (int) $request->get('tahun', now()->year);
         $sumber = $request->get('sumber', 'transaksi'); // 'transaksi', 'laporan', 'semua'
 
-        $urutanJenis = ['GP', 'BP', 'KD', 'KL', 'GB', 'BE1', 'BE2', 'DP', 'HVS', 'KB', 'BU', 'PK', 'AL'];
-        $namaMap = [
-            'Gelas Plastik' => 'GP',
-            'Botol Plastik' => 'BP',
-            'Kardus' => 'KD',
-            'Kaleng' => 'KL',
-            'Gebrus' => 'GB',
-            'Besi 1' => 'BE1',
-            'Besi 2' => 'BE2',
-            'Duplek' => 'DP',
-            'Kertas HVS' => 'HVS',
-            'Kertas Buram' => 'KB',
-            'Buku' => 'BU',
-            'Plastik Keras' => 'PK',
-            'Aluminium' => 'AL',
-        ];
+        $urutanJenis = JenisSampah::MATRIX_KODES;
 
         // 1. Ambil data transaksi setoran jika sumber 'transaksi' atau 'semua'
         $transaksis = collect();
@@ -357,16 +342,14 @@ class LaporanController extends Controller
                 $totalSaldoBulan += $total;
                 $itemCount++;
 
-                $kode = $tr->jenisSampah ? strtoupper(trim($tr->jenisSampah->kode ?? '')) : '';
-                if (!$kode && $tr->jenisSampah) {
-                    $kode = $namaMap[$tr->jenisSampah->nama] ?? '';
-                }
+                $namaJenis = $tr->jenisSampah?->nama ?? $tr->nama_jenis ?? 'Lainnya';
+                $kode = JenisSampah::resolveMatrixKode($tr->jenisSampah?->kode, $namaJenis);
 
                 if ($kode && in_array($kode, $urutanJenis, true)) {
                     $beratPerJenis[$kode] += $berat;
                 } else {
                     $lainnyaList[] = [
-                        'nama' => $tr->jenisSampah?->nama ?? $tr->nama_jenis ?? 'Lainnya',
+                        'nama' => $namaJenis,
                         'berat' => $berat,
                         'total' => $total,
                     ];
@@ -385,19 +368,14 @@ class LaporanController extends Controller
                 $totalSaldoBulan += $subtotal;
                 $itemCount++;
 
-                $kode = '';
-                if ($it->jenis_id && $it->jenisSampah) {
-                    $kode = strtoupper(trim($it->jenisSampah->kode ?? ''));
-                }
-                if (!$kode) {
-                    $kode = $namaMap[$it->nama_jenis] ?? '';
-                }
+                $namaJenisLap = $it->jenisSampah?->nama ?? $it->nama_jenis ?? 'Lainnya';
+                $kode = JenisSampah::resolveMatrixKode($it->jenisSampah?->kode, $namaJenisLap);
 
                 if ($kode && in_array($kode, $urutanJenis, true)) {
                     $beratPerJenis[$kode] += $berat;
                 } else {
                     $lainnyaList[] = [
-                        'nama' => $it->nama_jenis,
+                        'nama' => $namaJenisLap,
                         'berat' => $berat,
                         'total' => $subtotal,
                     ];

@@ -87,12 +87,11 @@
                         <th rowspan="2" class="th-green col-no">No</th>
                         <th rowspan="2" class="th-green col-bulan">Bulan</th>
                         <th colspan="13" class="th-green-center">Jenis Sampah/Kg</th>
-                        <th colspan="3" class="th-green-center">Lainnya</th>
                         <th rowspan="2" class="th-green col-total-berat">Total Berat</th>
                         <th rowspan="2" class="th-green col-jumlah-saldo">Jumlah Saldo</th>
                         <th rowspan="2" class="th-green col-total">TOTAL</th>
                     </tr>
-                    <!-- BARIS 2: SUB-HEADER (KUNING & BIRU) -->
+                    <!-- BARIS 2: SUB-HEADER (KUNING) -->
                     <tr class="matrix-head-sub">
                         {{-- 13 Kolom Jenis Sampah Standar (Kuning) --}}
                         <th class="th-yellow" title="Gelas Plastik">GP</th>
@@ -108,10 +107,6 @@
                         <th class="th-yellow" title="Buku">BU</th>
                         <th class="th-yellow" title="Plastik Keras">PK</th>
                         <th class="th-yellow" title="Aluminium">AL</th>
-                        {{-- 3 Kolom Lainnya (Biru) --}}
-                        <th class="th-blue" title="Nama Jenis Lainnya">Jenis</th>
-                        <th class="th-blue" title="Berat (Kg) Lainnya">Berat</th>
-                        <th class="th-blue" title="Total Nilai (Rp) Lainnya">Total Rp</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -134,17 +129,6 @@
                                     {{ $val > 0 ? number_format($val, 2, ',', '.') : '' }}
                                 </td>
                             @endforeach
-
-                            <!-- 3 Kolom Kategori Lainnya -->
-                            <td class="cell-text {{ $row['lainnya_nama'] ? 'has-weight-blue' : 'cell-dash' }}" title="{{ $row['lainnya_nama'] }}">
-                                {{ $row['lainnya_nama'] ?: '' }}
-                            </td>
-                            <td class="text-center cell-num {{ $row['lainnya_berat'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
-                                {{ $row['lainnya_berat'] > 0 ? number_format($row['lainnya_berat'], 2, ',', '.') : '' }}
-                            </td>
-                            <td class="text-right cell-rp {{ $row['lainnya_total'] > 0 ? 'has-weight-blue' : 'cell-dash' }}">
-                                {{ $row['lainnya_total'] > 0 ? formatRupiah($row['lainnya_total']) : '' }}
-                            </td>
 
                             <!-- Total Berat (kg) -->
                             <td class="text-right cell-total-berat">
@@ -175,13 +159,6 @@
                                 {{ $grandTotalKg[$kode] > 0 ? number_format($grandTotalKg[$kode], 2, ',', '.') : '-' }}
                             </td>
                         @endforeach
-                        <td class="text-center foot-val">-</td>
-                        <td class="text-center foot-val">
-                            {{ $grandLainnyaBerat > 0 ? number_format($grandLainnyaBerat, 2, ',', '.') : '-' }}
-                        </td>
-                        <td class="text-right foot-val">
-                            {{ $grandLainnyaTotal > 0 ? formatRupiah($grandLainnyaTotal) : '-' }}
-                        </td>
                         <td class="text-right foot-total-berat">
                             <strong>{{ number_format($grandTotalBerat, 2, ',', '.') }}</strong>
                         </td>
