@@ -93,17 +93,41 @@ class DashboardController extends Controller
 
     protected function getKomposisiJenis(): array
     {
-        return Transaksi::selesai()
-            ->leftJoin('jenis_sampah', 'transaksi.jenis_id', '=', 'jenis_sampah.id')
-            ->selectRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya') as nama,
-                COALESCE(jenis_sampah.ikon, '♻️') as ikon,
-                COALESCE(jenis_sampah.kategori, transaksi.nama_jenis, 'Lainnya') as kategori,
-                COALESCE(SUM(transaksi.berat_kg), 0) as kg,
-                COALESCE(SUM(transaksi.total), 0) as nilai")
-            ->groupByRaw("COALESCE(jenis_sampah.nama, transaksi.nama_jenis, 'Lainnya'), COALESCE(jenis_sampah.ikon, '♻️'), COALESCE(jenis_sampah.kategori, transaksi.nama_jenis, 'Lainnya')")
-            ->orderByDesc('kg')
+        $jenisWarga = JenisSampah::aktif()
+            ->warga()
+            ->orderBy('nama')
+            ->get();
+
+        if ($jenisWarga->isEmpty()) {
+            return [];
+        }
+
+        $totalsByJenis = Transaksi::selesai()
+            ->whereIn('jenis_id', $jenisWarga->pluck('id'))
+            ->selectRaw('jenis_id, COALESCE(SUM(berat_kg), 0) as kg, COALESCE(SUM(total), 0) as nilai')
+            ->groupBy('jenis_id')
             ->get()
-            ->toArray();
+            ->keyBy('jenis_id');
+
+        return $jenisWarga->map(function (JenisSampah $jenis) use ($totalsByJenis) {
+            $agg = $totalsByJenis->get($jenis->id);
+
+            return [
+                'nama' => $jenis->nama,
+                'ikon' => $jenis->ikon ?: '♻️',
+                'kategori' => $jenis->kategori ?: $jenis->nama,
+                'kg' => (float) ($agg?->kg ?? 0),
+                'nilai' => (float) ($agg?->nilai ?? 0),
+            ];
+        })
+        ->sort(function (array $a, array $b) {
+            if ($a['kg'] !== $b['kg']) {
+                return $b['kg'] <=> $a['kg'];
+            }
+            return strcasecmp($a['nama'], $b['nama']);
+        })
+        ->values()
+        ->toArray();
     }
 
 }
